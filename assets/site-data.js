@@ -432,7 +432,7 @@
     for (const split of splitRows) {
       const team = shortTeam(split["チーム"] || split["球団"] || split["球団名"] || "");
       const sideValue = String(split["区分"] || split["左右"] || "").trim();
-      const side = ["対左", "左"].includes(sideValue) ? "対左" : ["対右", "右"].includes(sideValue) ? "対右" : "";
+      const side = ["対左", "左", "左投", "左投手", "対左投手"].includes(sideValue) ? "対左" : ["対右", "右", "右投", "右投手", "対右投手"].includes(sideValue) ? "対右" : "";
       if (!split["選手名"] || !team || !side) continue;
       const key = playerKey({ 選手名: split["選手名"], チーム: team });
       const record = grouped.get(key) || {};
@@ -454,9 +454,12 @@
   function mergePitcherSplits(rows, splitRows) {
     const grouped = new Map();
     for (const split of splitRows) {
-      const team = shortTeam(split["チーム"] || "");
+      const team = shortTeam(split["チーム"] || split["球団"] || split["球団名"] || "");
+      const sideValue = String(split["区分"] || split["左右"] || "").trim();
+      const side = ["対左打者", "左打者", "対左", "左"].includes(sideValue) ? "対左"
+        : ["対右打者", "右打者", "対右", "右"].includes(sideValue) ? "対右" : "";
+      if (!split["選手名"] || !team || !side) continue;
       const key = playerKey({ 選手名: split["選手名"], チーム: team });
-      const side = split["区分"] === "対左打者" ? "対左" : "対右";
       const record = grouped.get(key) || {};
       record[`${side}被打率`] = split["被打率"] || "";
       record[`${side}被打数`] = split["被打数"] || "";
