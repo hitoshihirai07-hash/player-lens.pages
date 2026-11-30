@@ -6,6 +6,24 @@
   const esc=D.esc,norm=D.norm;
   function date(v){return /^\d{4}-\d{2}-\d{2}$/.test(v)?v.replace(/-/g,'/'):v||'—';}
   const eligibleStatus=new Set(['FA宣言','交渉中','FA移籍']);
+  // 2026年オフの人的補償対象（A/Bランクかつ35歳未満の国内移籍確定ケース）。Cランク・補償免除・MLB移籍は対象外。
+  const COMPENSATION_CASE_IDS=new Set(['FA2026-C-02','FA2026-C-03','FA2026-M-01','FA2026-B-02']);
+  function isCompensationTarget(row){
+    if(row.動向ステータス!=='FA移籍')return false;
+    if(!D.teamSlug(row.移籍先))return false;
+    const rankRaw=String(row.FAランク||row.ランク||row.補償区分||'').normalize('NFKC').trim().toUpperCase();
+    if(rankRaw){
+      if(rankRaw.includes('C')||rankRaw.includes('なし')||rankRaw.includes('対象外'))return false;
+      if(rankRaw.includes('A')||rankRaw.includes('B')||rankRaw.includes('あり'))return true;
+    }
+    return COMPENSATION_CASE_IDS.has(String(row.FAケースID||'').trim());
+  }
+  function protectLinkHtml(row){
+    if(!isCompensationTarget(row))return '';
+    const slug=D.teamSlug(row.移籍先);
+    const shortName=D.teamShortName(row.移籍先)||row.移籍先;
+    return '<a class="fa-protect-link" href="./fa-protect?team='+encodeURIComponent(slug)+'">'+esc(shortName)+'の28人プロテクトを考える →</a>';
+  }
   function fillFilters() {
     const teams=[...new Set(state.players.map(r=>r.公示時球団))].sort((a,b)=>a.localeCompare(b,'ja'));
     $('faTeam').innerHTML='<option value="all">全12球団</option>'+teams.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join('');
@@ -41,7 +59,7 @@
         +'<span class="fa-pill">'+esc(row.動向ステータス)+'</span></div>'
         +'<dl class="fa-dl"><div><dt>最新動向</dt><dd>'+esc(date(row.最新動向日))+'</dd></div><div><dt>確認状況</dt><dd>'+esc(row.確認状況)+'</dd></div></dl>'
         +'<p class="fa-description">'+esc(row.最新の内容||'進展情報は未登録です。')+esc(dest)+'</p>'
-        +'<div class="fa-card-actions"><button type="button" class="fa-history-button" aria-expanded="false" aria-controls="'+id+'">進展履歴を表示（'+historyFor(row).length+'件）</button></div>'
+        +'<div class="fa-card-actions"><button type="button" class="fa-history-button" aria-expanded="false" aria-controls="'+id+'">進展履歴を表示（'+historyFor(row).length+'件）</button>'+protectLinkHtml(row)+'</div>'
         +'<div class="fa-history" id="'+id+'" hidden><h4>これまでの進展</h4>'+renderHistory(row)+'</div></article>';
     }).join('');
     $('faEmpty').hidden=rows.length!==0;

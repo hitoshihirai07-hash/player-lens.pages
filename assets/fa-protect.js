@@ -4,8 +4,66 @@
   const $ = id => document.getElementById(id);
   const esc = D.esc, norm = D.norm, MAX = 28;
   const POSITIONS = ['投手', '捕手', '内野手', '外野手'];
-  const state = { all: [], team: '', position: 'all', view: 'all', search: '', selected: new Set(), excluded: new Set() };
+  const POS_SHORT = { '投手': '投', '捕手': '捕', '内野手': '内', '外野手': '外' };
+  const state = { all: [], stats: new Map(), team: '', position: 'all', view: 'all', search: '', selected: new Set(), excluded: new Set() };
   const key = team => 'player-lens-fa-protect-2026-v1-' + team;
+  function calcAge(dob, refDate) {
+    const m = String(dob ?? '').trim().match(/^(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})$/);
+    if (!m) return null;
+    const refMatch = String(refDate ?? '').trim().match(/^(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})$/);
+    const now = new Date();
+    const ry = refMatch ? Number(refMatch[1]) : now.getFullYear();
+    const rm = refMatch ? Number(refMatch[2]) : now.getMonth() + 1;
+    const rd = refMatch ? Number(refMatch[3]) : now.getDate();
+    const by = Number(m[1]), bm = Number(m[2]), bd = Number(m[3]);
+    let age = ry - by;
+    if (rm < bm || (rm === bm && rd < bd)) age -= 1;
+    return age >= 0 ? age : null;
+  }
+  function buildStatsMap(players, pitcherRows, batterRows) {
+    const map = new Map();
+    const pitByTeamName = new Map(), pitByName = new Map();
+    pitcherRows.forEach(r => {
+      const nk = norm(r.選手名); if (!nk) return;
+      const fullTeam = D.resolveTeamName(r.チーム) || r.チーム;
+      pitByTeamName.set(nk + '|' + fullTeam, r);
+      if (!pitByName.has(nk)) pitByName.set(nk, []);
+      pitByName.get(nk).push(r);
+    });
+    const batByName = new Map();
+    batterRows.forEach(r => {
+      const nk = norm(r.選手名); if (!nk) return;
+      if (!batByName.has(nk)) batByName.set(nk, []);
+      batByName.get(nk).push(r);
+    });
+    players.forEach(p => {
+      const nk = norm(p.選手名);
+      if (p.ポジション === '投手') {
+        const list = pitByName.get(nk) || [];
+        const matched = pitByTeamName.get(nk + '|' + p.球団名) || (list.length === 1 ? list[0] : null);
+        if (!matched) return;
+        const params = new URLSearchParams({ type: 'pitcher', team: matched.チーム, name: matched.選手名 });
+        map.set(p.選手ID, { games: Number(matched.登板) || 0, unit: '登板', playerUrl: './player?' + params.toString() });
+      } else {
+        const list = batByName.get(nk) || [];
+        if (!list.length) return;
+        const shortTeam = D.teamShortName(p.球団名);
+        const exact = list.find(r => r.チーム === shortTeam || D.resolveTeamName(r.チーム) === p.球団名);
+        let linkRow = null, games = 0;
+        if (list.length === 1) {
+          linkRow = list[0];
+          games = Number(list[0].試合) || 0;
+        } else if (exact) {
+          linkRow = exact;
+          games = list.reduce((sum, r) => sum + (Number(r.試合) || 0), 0);
+        }
+        if (!linkRow) return;
+        const params = new URLSearchParams({ type: 'batter', team: linkRow.チーム, name: linkRow.選手名 });
+        map.set(p.選手ID, { games, unit: '試合', playerUrl: './player?' + params.toString() });
+      }
+    });
+    return map;
+  }
   // The source roster determines eligibility. Names and spellings are not used to guess nationality.
   const isForeignPlayer = p => ['外国人', '外国人選手', '外国人扱い', '外国籍', '外国籍選手']
     .includes(String(p.外国人区分 ?? '').normalize('NFKC').trim());
@@ -51,6 +109,12 @@
     url.searchParams.delete('pick'); url.searchParams.delete('exclude');
     history.replaceState(null, '', url.toString());
   }
+  function syncTeamQuery(team) {
+    const url = new URL(location.href);
+    if (!url.searchParams.has('team')) return;
+    url.searchParams.set('team', D.teamSlug(team) || team);
+    history.replaceState(null, '', url.toString());
+  }
   function renderSummary() {
     const all = eligible(), chosen = picks(), remaining = MAX - chosen.length;
     $('protectCounter').textContent = chosen.length + ' / ' + MAX + '人';
@@ -59,8 +123,28 @@
       ['プロテクト', chosen.length], ['残り枠', remaining], ['プロテクト外', all.length - chosen.length], ['選択対象', all.length]
     ].map(([name, count]) => '<div><span>' + name + '</span><strong>' + count + '</strong><small>人</small></div>').join('');
     $('protectStatus').textContent = state.team + ' · 基準日：' + (teamRows()[0]?.基準日 || '未登録');
+    const posCounts = POSITIONS.map(pos => ({
+      short: POS_SHORT[pos],
+      full: pos,
+      count: chosen.filter(p => p.ポジション === pos).length
+    }));
+    const sideSummary = $('protectSideSummary');
+    if (sideSummary) {
+      sideSummary.innerHTML =
+        '<div class="protect-side-counts">'
+        + '<strong>' + chosen.length + ' / ' + MAX + '人</strong>'
+        + '<span class="protect-side-remaining' + (remaining === 0 ? ' is-complete' : '') + '">'
+        + (remaining === 0 ? '28人選択完了' : '残り ' + remaining + '人') + '</span>'
+        + '</div>'
+        + '<div class="protect-pos-breakdown" aria-label="ポジション別内訳">'
+        + posCounts.map(c => '<span title="' + esc(c.full) + '">' + esc(c.short) + '<strong>' + c.count + '</strong></span>').join('')
+        + '</div>';
+    }
     $('protectPicks').innerHTML = chosen.length
-      ? '<ol>' + chosen.map(p => '<li>' + esc(p.選手名) + ' <small>' + esc(p.ポジション) + '</small></li>').join('') + '</ol>'
+      ? '<ol>' + chosen.map(p => '<li><span class="protect-pick-name">' + esc(p.選手名)
+        + ' <small>' + esc(POS_SHORT[p.ポジション] || p.ポジション) + '</small></span>'
+        + '<button type="button" class="protect-unpick-btn" data-unpick="' + esc(p.選手ID)
+        + '" aria-label="' + esc(p.選手名) + 'をプロテクトから外す" title="選択を外す">×</button></li>').join('') + '</ol>'
       : '<p class="fa-muted">選手をクリックして選んでください。</p>';
     $('protectImage').disabled = $('protectShare').disabled = chosen.length === 0;
     $('protectRestoreBox').hidden = state.excluded.size === 0;
@@ -85,13 +169,28 @@
         + '<div class="protect-player-grid">';
       content += group.map(p => {
         const chosen = state.selected.has(p.選手ID), id = esc(p.選手ID);
+        const age = calcAge(p.生年月日, p.基準日);
+        const stat = state.stats.get(p.選手ID);
+        const metaParts = [];
+        if (age !== null) metaParts.push(age + '歳');
+        metaParts.push(stat ? (stat.games + stat.unit) : '一軍—');
+        const profileLink = stat
+          ? '<a class="protect-profile-link" href="' + esc(stat.playerUrl) + '" target="_blank" rel="noopener" aria-label="'
+            + esc(p.選手名) + 'の2026年成績を別タブで開く" title="2026年成績を見る">成績</a>'
+          : '';
         return '<div class="protect-player-row' + (chosen ? ' is-picked' : '') + '" data-id="' + id + '">'
+          + '<div class="protect-player-top">'
           + '<label class="protect-player-label">'
           + '<input class="protect-row-check" type="checkbox" data-id="' + id + '" aria-label="'
           + esc(p.選手名) + 'をプロテクトする"' + (chosen ? ' checked' : '') + (!chosen && remaining === 0 ? ' disabled' : '') + '>'
           + '<span class="protect-number">' + esc(p.背番号 || '—') + '</span>'
           + '<span class="protect-name">' + esc(p.選手名) + '</span></label>'
           + '<button type="button" class="protect-exclude-btn" data-exclude="' + id + '" aria-label="' + esc(p.選手名) + 'を一覧から除外する" title="一覧から除外">×</button>'
+          + '</div>'
+          + '<div class="protect-player-sub">'
+          + '<span class="protect-meta">' + esc(metaParts.join(' · ')) + '</span>'
+          + profileLink
+          + '</div>'
           + '</div>';
       }).join('');
       content += '</div></section>';
@@ -254,15 +353,21 @@
     $('protectError').hidden = true;
     $('protectStatus').textContent = '選手名簿を読み込んでいます。';
     try {
-      const rows = await D.loadCsv('./data/fa/fa_protect_roster_2026.csv',
-        ['選手ID', '球団名', '選手名', '背番号', 'ポジション', '契約区分', 'プロテクト候補判定', '外国人区分', '基準日']);
+      const [rows, pitcherRows, batterRows] = await Promise.all([
+        D.loadCsv('./data/fa/fa_protect_roster_2026.csv',
+          ['選手ID', '球団名', '選手名', '背番号', 'ポジション', '契約区分', 'プロテクト候補判定', '外国人区分', '基準日']),
+        D.loadCsv('./data/2026stats_pitcher.csv', ['選手名', 'チーム', '登板']).catch(() => []),
+        D.loadCsv('./data/2026stats_batter.csv', ['選手名', 'チーム', '試合']).catch(() => [])
+      ]);
       // Filter once on load: list, 28 selections, saved picks, shared picks, and exports
       // all use the same eligible roster. Foreign and developmental players never enter it.
       state.all = rows.filter(p => p.選手ID && p.球団名 && p.選手名 && isSelectablePlayer(p));
       if (!state.all.length) throw new Error('選手名簿に登録選手がいません。');
+      state.stats = buildStatsMap(state.all, pitcherRows, batterRows);
       const teams = [...new Set(state.all.map(p => p.球団名))];
       $('protectTeam').innerHTML = teams.map(t => '<option value="' + esc(t) + '">' + esc(t) + '</option>').join('');
-      const url = new URL(location.href), requested = url.searchParams.get('team');
+      const url = new URL(location.href), rawTeam = url.searchParams.get('team');
+      const requested = D.resolveTeamName(rawTeam) || rawTeam;
       const first = teams.includes(requested) ? requested
         : teams.includes('読売ジャイアンツ') ? '読売ジャイアンツ' : teams[0];
       $('protectControls').hidden = $('protectWorkspace').hidden = false;
@@ -272,11 +377,12 @@
       $('protectStatus').textContent = '読み込みに失敗しました。';
     }
   }
-  $('protectTeam').addEventListener('change', e => { clearShareQuery(); switchTeam(e.target.value); });
+  $('protectTeam').addEventListener('change', e => { clearShareQuery(); syncTeamQuery(e.target.value); switchTeam(e.target.value); });
   $('protectPosition').addEventListener('change', e => { state.position = e.target.value; renderTable(); });
   $('protectView').addEventListener('change', e => { state.view = e.target.value; renderTable(); });
   $('protectSearch').addEventListener('input', e => { state.search = e.target.value; renderTable(); });
   $('protectRows').addEventListener('click', e => {
+    if (e.target.closest('a.protect-profile-link')) return;
     const restore = e.target.closest('button[data-exclude]');
     if (restore) { excludePlayer(restore.dataset.exclude); return; }
     if (e.target.closest('label.protect-player-label')) return;
@@ -286,6 +392,10 @@
   $('protectRows').addEventListener('change', e => {
     const input = e.target.closest('input.protect-row-check');
     if (input) changeSelection(input.dataset.id, input.checked);
+  });
+  $('protectPicks').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-unpick]');
+    if (btn) changeSelection(btn.dataset.unpick, false);
   });
   $('protectExcludedList').addEventListener('click', e => {
     const button = e.target.closest('button[data-restore]'); if (!button) return;
