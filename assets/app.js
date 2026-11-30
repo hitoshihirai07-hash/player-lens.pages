@@ -506,9 +506,9 @@ function mergeBatterSplits(rows, splitRows) {
   for (const split of splitRows) {
     const team = shortTeam(split["チーム"] || split["球団"] || split["球団名"] || "");
     const sideValue = String(split["区分"] || split["左右"] || "").trim();
-    const side = ["対左", "対左投手", "左"].includes(sideValue)
+    const side = ["対左", "対左投手", "左", "左投", "左投手"].includes(sideValue)
       ? "対左"
-      : ["対右", "対右投手", "右"].includes(sideValue)
+      : ["対右", "対右投手", "右", "右投", "右投手"].includes(sideValue)
         ? "対右"
         : "";
     if (!split["選手名"] || !team || !side) continue;
@@ -534,9 +534,9 @@ function mergePitcherSplits(rows, splitRows) {
   for (const split of splitRows) {
     const team = shortTeam(split["チーム"] || split["球団"] || split["球団名"] || "");
     const sideValue = String(split["区分"] || split["左右"] || "").trim();
-    const side = ["対左打者", "対左", "左"].includes(sideValue)
+    const side = ["対左打者", "左打者", "対左", "左"].includes(sideValue)
       ? "対左"
-      : ["対右打者", "対右", "右"].includes(sideValue)
+      : ["対右打者", "右打者", "対右", "右"].includes(sideValue)
         ? "対右"
         : "";
     if (!split["選手名"] || !team || !side) continue;
