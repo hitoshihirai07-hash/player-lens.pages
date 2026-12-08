@@ -77,7 +77,7 @@ function ensurePlayerLensDataRuntimeFix() {
   function ensureStarterBatteryLink() {
     const links = document.querySelector(".team-overview .resource-grid");
     if (!links || links.querySelector("[data-starter-battery-link]")) return;
-    links.insertAdjacentHTML("beforeend", `<a data-starter-battery-link href="${D.escapeHtml(starterBatteryTeamUrl())}">先発バッテリー成績</a>`);
+    links.insertAdjacentHTML("beforeend", `<a rel="nofollow" data-starter-battery-link href="${D.escapeHtml(starterBatteryTeamUrl())}">先発バッテリー成績</a>`);
     links.insertAdjacentHTML("beforeend", `<a data-pitcher-usage-link href="${D.escapeHtml(pitcherUsageTeamUrl())}">投手登板状況</a>`);
   }
 
@@ -145,7 +145,7 @@ function ensurePlayerLensDataRuntimeFix() {
           <a href="${teamScopedUrl("insights")}">直近・新人王候補を見る</a>
           <a href="${teamScopedUrl("interleague")}">交流戦ランキングを見る</a>
           <a href="${teamScopedUrl("defense")}">守備データを見る</a>
-          <a href="${starterBatteryTeamUrl()}">先発バッテリー成績を見る</a>
+          <a rel="nofollow" href="${starterBatteryTeamUrl()}">先発バッテリー成績を見る</a>
           <a href="${pitcherUsageTeamUrl()}">投手登板状況を見る</a>
           <a href="${root}guide">スコアの見方を見る</a>
         </div>

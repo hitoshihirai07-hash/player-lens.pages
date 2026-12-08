@@ -271,8 +271,7 @@
   }
 
   function playerUrl(row) {
-    const query = new URLSearchParams({ name: row.選手名, team: row.チーム, type });
-    return `./player?${query.toString()}`;
+    return D.playerUrl(row, type);
   }
 
   function topRankingMarkup(rows, target) {

@@ -120,6 +120,12 @@
   async function start() {
     $('japanError').hidden = true;
     $('japanWarning').hidden = true;
+    if (detailPage) {
+      const params = new URLSearchParams(location.search);
+      if (!params.has('year') && !params.has('tournament')) return;
+      $('japanTournamentGuide').hidden = true;
+      $('japanStatus').textContent = '代表データを読み込んでいます。';
+    }
     state.warnings = [];
     try {
       state.config = JSON.parse(await fetchText('./data/national-team/tournaments.json'));

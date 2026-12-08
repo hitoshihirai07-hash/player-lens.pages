@@ -142,7 +142,11 @@
       return [{field,target,current:v,remaining:target-v,ratio:v/target,playerId:r.選手ID,name:r.選手名,team:r.team,kind}];
     }).sort((a,b)=>a.remaining/b.target-b.remaining/a.target);
   }
-  function playerUrl(r,kind){return `./player?name=${encodeURIComponent(r.選手名)}&team=${encodeURIComponent(teams[r.team]||r.team||'')}&type=${kind==='pitcher'?'pitcher':'batter'}`;}
+  function playerUrl(row, kind) {
+    const type = kind === 'pitcher' ? 'pitcher' : 'batter';
+    const team = teams[row.team] || row.team || '';
+    return './player?' + new URLSearchParams({ type, team, name: row.選手名 });
+  }
   async function loadText(url){const resp=await fetch(url,{cache:'no-cache'});if(!resp.ok)throw new Error(`取得できません: ${url} (${resp.status})`);return resp.text();}
   async function load(){
     const manifest=JSON.parse(await loadText(BASE_PATH+'seasons.json'));

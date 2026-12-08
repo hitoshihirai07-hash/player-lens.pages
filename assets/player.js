@@ -211,7 +211,7 @@
             <p class="eyebrow">Batter Streaks</p>
             <h2>連続安打・連続出塁</h2>
           </div>
-          <a class="text-link" href="${D.escapeHtml(batterStreakUrl(activeTeam, activeName))}">野手の試合状況を見る</a>
+          <a rel="nofollow" class="text-link" href="${D.escapeHtml(batterStreakUrl(activeTeam, activeName))}">野手の試合状況を見る</a>
         </div>
         ${metricCards([
           ["現在の連続安打", currentHit],
@@ -247,7 +247,7 @@
       <section class="content-card player-starter-section">
         <div class="section-heading">
           <div><p class="eyebrow">Starter Battery</p><h2>先発バッテリー成績</h2></div>
-          <a href="${D.escapeHtml(starterDetailUrl(activeTeam, activeName))}">全履歴を見る</a>
+          <a rel="nofollow" href="${D.escapeHtml(starterDetailUrl(activeTeam, activeName))}">全履歴を見る</a>
         </div>
         <p class="small-note">先発登板時に組んだ捕手別の成績です。防御率やQS率は、その組み合わせで先発した試合を集計しています。</p>
         ${overview.length ? metricCards(overview) : ""}
@@ -311,7 +311,7 @@
       <section class="content-card player-starter-section">
         <div class="section-heading">
           <div><p class="eyebrow">Starting Catcher</p><h2>先発マスク成績</h2></div>
-          <a href="${D.escapeHtml(starterDetailUrl(activeTeam, activeName))}">全履歴を見る</a>
+          <a rel="nofollow" href="${D.escapeHtml(starterDetailUrl(activeTeam, activeName))}">全履歴を見る</a>
         </div>
         <p class="small-note">先発捕手として組んだ投手別の成績です。途中出場や途中交代後の投手成績は含みません。</p>
         ${metricCards(overview)}
@@ -453,7 +453,7 @@
       type !== "pitcher" ? D.loadBatterGameData() : Promise.resolve([]),
     ]);
     const rows = type === "pitcher" ? data.pitchers : data.batters;
-    const exactRow = rows.find((candidate) => candidate["チーム"] === team && playerNameKey(candidate["選手名"]) === playerNameKey(name));
+    const exactRow = rows.find((candidate) => D.shortTeam(candidate["チーム"]) === D.shortTeam(team) && playerNameKey(candidate["選手名"]) === playerNameKey(name));
     const nameRows = rows.filter((candidate) => playerNameKey(candidate["選手名"]) === playerNameKey(name));
     const row = exactRow || (nameRows.length === 1 ? nameRows[0] : null);
     if (!row) {
@@ -576,9 +576,9 @@
         <h2>関連して見る</h2>
         <div class="resource-grid">
           <a href="${D.teamUrl(row["チーム"])}">${D.escapeHtml(row["チーム"])}のチーム別ランキング</a>
-          ${(!isBatter && pitcherBatteryRows.length) || (isBatter && catcherBatteryRows.length) ? `<a href="${D.escapeHtml(starterDetailUrl(row["チーム"], row["選手名"]))}">先発バッテリー履歴</a>` : ""}
+          ${(!isBatter && pitcherBatteryRows.length) || (isBatter && catcherBatteryRows.length) ? `<a rel="nofollow" href="${D.escapeHtml(starterDetailUrl(row["チーム"], row["選手名"]))}">先発バッテリー履歴</a>` : ""}
           ${!isBatter ? `<a href="${D.escapeHtml(pitcherUsageUrl(row["チーム"], row["選手名"]))}">投手登板状況・投球数</a>` : ""}
-          ${isBatter ? `<a href="${D.escapeHtml(batterStreakUrl(row["チーム"], row["選手名"]))}">野手の試合状況・連続記録</a>` : ""}
+          ${isBatter ? `<a rel="nofollow" href="${D.escapeHtml(batterStreakUrl(row["チーム"], row["選手名"]))}">野手の試合状況・連続記録</a>` : ""}
           <a href="./insights">注目データ</a>
           <a href="./defense">守備データ</a>
           <a href="./guide">ランキングの見方</a>

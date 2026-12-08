@@ -42,7 +42,7 @@
         const list = pitByName.get(nk) || [];
         const matched = pitByTeamName.get(nk + '|' + p.球団名) || (list.length === 1 ? list[0] : null);
         if (!matched) return;
-        const params = new URLSearchParams({ type: 'pitcher', team: matched.チーム, name: matched.選手名 });
+        const params = new URLSearchParams({ type: 'pitcher', team: D.teamShortName(matched.チーム) || matched.チーム, name: matched.選手名 });
         map.set(p.選手ID, { games: Number(matched.登板) || 0, unit: '登板', playerUrl: './player?' + params.toString() });
       } else {
         const list = batByName.get(nk) || [];
@@ -58,7 +58,7 @@
           games = list.reduce((sum, r) => sum + (Number(r.試合) || 0), 0);
         }
         if (!linkRow) return;
-        const params = new URLSearchParams({ type: 'batter', team: linkRow.チーム, name: linkRow.選手名 });
+        const params = new URLSearchParams({ type: 'batter', team: D.teamShortName(linkRow.チーム) || linkRow.チーム, name: linkRow.選手名 });
         map.set(p.選手ID, { games, unit: '試合', playerUrl: './player?' + params.toString() });
       }
     });

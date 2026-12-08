@@ -98,7 +98,7 @@
   }
 
   function playerUrl(row) {
-    return `./player?${new URLSearchParams({ name: row.選手名, team: row.チーム, type: state.type }).toString()}`;
+    return D.playerUrl(row, state.type);
   }
 
   function renderSummary(ranked) {

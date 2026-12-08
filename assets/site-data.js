@@ -825,7 +825,7 @@
   }
 
   function playerUrl(row, type) {
-    const params = new URLSearchParams({ type, team: row["チーム"], name: row["選手名"] });
+    const params = new URLSearchParams({ type, team: shortTeam(row["チーム"]), name: row["選手名"] });
     return `${rootPath()}player?${params.toString()}`;
   }
 
