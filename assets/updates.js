@@ -20,6 +20,7 @@
     { label: "守備位置別出場数", path: "./data/starter_positions.csv", status: "シーズン終了" },
     { label: "直近6試合野手", path: "./data/recent_batter_6days.csv", status: "シーズン終了" },
     { label: "野手1試合成績", path: "./data/batter_game_result.csv", dateField: "試合日", status: "シーズン終了" },
+    { label: "年間盗塁成績", path: "./data/2026_steal.csv", dateField: null, status: "2026年データ" },
     { label: "直近6試合盗塁", path: "./data/recent_steal_6days.csv", status: "シーズン終了" },
     { label: "直近6試合投手", path: "./data/recent_pitcher_6days.csv", status: "シーズン終了" },
     { label: "守備成績", path: "./data/fielding_summary.csv", status: "シーズン終了" },

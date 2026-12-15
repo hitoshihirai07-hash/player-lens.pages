@@ -358,6 +358,31 @@
     return `${short(parts[0])}〜${short(parts[1])}`;
   }
 
+  function seasonStealsMarkup(player, players) {
+    const S = window.PlayerLensSteals;
+    const key = D.playerKey(player);
+    const row = players.find(item => D.playerKey(item) === key);
+    if (!row || !row.attempts || row.success !== D.toInt(player.盗塁)) return "";
+    const cards = Object.keys(S.labels).map(metric => {
+      const minimum = S.defaultMinimum(metric);
+      const place = row.attempts >= minimum
+        ? S.rank(players, metric, minimum).find(item => D.playerKey(item) === key).position
+        : null;
+      return `<div class="metric">
+        <span>盗塁${S.labels[metric]}</span><strong>${S.format(row, metric)}</strong>
+        <span>${place ? "全体" + place + "位" : "順位対象外"}</span>
+      </div>`;
+    });
+    return `<section class="content-card" id="seasonSteals">
+      <div class="section-heading">
+        <div><p class="eyebrow">Season Steals</p><h2>年間盗塁成績</h2></div>
+        <a href="./steals?name=${encodeURIComponent(row.選手名)}">盗塁ランキングを見る →</a>
+      </div>
+      <div class="metric-grid wide-metrics">${cards.join("")}</div>
+      <p class="small-note">成功率の順位は10企図以上、その他の順位は1企図以上が対象です。</p>
+    </section>`;
+  }
+
   function recentFormMarkup(recentRow, isBatter) {
     const hasActivity = recentRow && (isBatter ? D.toInt(recentRow["打席"]) > 0 : D.toInt(recentRow["投球アウト数"]) > 0);
     if (!hasActivity) {
@@ -442,7 +467,7 @@
   }
 
   try {
-    const [data, fieldingRows, opponentStats, insightData, rosterRows, starterData, pitcherDailyRows, batterGameRows] = await Promise.all([
+    const [data, fieldingRows, opponentStats, insightData, rosterRows, starterData, pitcherDailyRows, batterGameRows, stealRows] = await Promise.all([
       D.loadData(),
       D.loadFieldingData(),
       D.loadOpponentStatsData(),
@@ -451,6 +476,7 @@
       D.loadStarterBatteryData(),
       type === "pitcher" ? D.loadPitcherDailyData() : Promise.resolve([]),
       type !== "pitcher" ? D.loadBatterGameData() : Promise.resolve([]),
+      type !== "pitcher" && window.PlayerLensSteals ? window.PlayerLensSteals.load(2026).catch(() => []) : [],
     ]);
     const rows = type === "pitcher" ? data.pitchers : data.batters;
     const exactRow = rows.find((candidate) => D.shortTeam(candidate["チーム"]) === D.shortTeam(team) && playerNameKey(candidate["選手名"]) === playerNameKey(name));
@@ -553,6 +579,8 @@
       </section>
 
       ${registrationMarkup(rosterRow)}
+
+      ${isBatter ? seasonStealsMarkup(row, stealRows) : ""}
 
       ${recentFormMarkup(recentRow, isBatter)}
 

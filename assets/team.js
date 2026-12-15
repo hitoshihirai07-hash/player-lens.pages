@@ -145,6 +145,7 @@ function ensurePlayerLensDataRuntimeFix() {
           <a href="${teamScopedUrl("insights")}">直近・新人王候補を見る</a>
           <a href="${teamScopedUrl("interleague")}">交流戦ランキングを見る</a>
           <a href="${teamScopedUrl("defense")}">守備データを見る</a>
+          <a href="${teamScopedUrl("steals")}">盗塁ランキングを見る</a>
           <a rel="nofollow" href="${starterBatteryTeamUrl()}">先発バッテリー成績を見る</a>
           <a href="${pitcherUsageTeamUrl()}">投手登板状況を見る</a>
           <a href="${root}guide">スコアの見方を見る</a>

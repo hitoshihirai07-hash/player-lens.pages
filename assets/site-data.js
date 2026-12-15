@@ -1232,6 +1232,14 @@
       }
     }
 
+    const defenseLink = nav?.querySelector('a[href$="/defense"]');
+    if (defenseLink && !nav.querySelector('a[href$="/steals"]')) {
+      const link = document.createElement("a");
+      link.href = dataPath("./steals");
+      link.textContent = "盗塁";
+      defenseLink.after(link);
+    }
+
     const team = String(document.body?.dataset?.team || "").trim();
     const quickLinks = document.querySelector(".team-overview .resource-grid.compact-links");
     if (team && quickLinks && !quickLinks.querySelector('[data-standings-link]')) {

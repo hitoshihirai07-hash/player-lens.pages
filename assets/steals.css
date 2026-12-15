@@ -1,0 +1,100 @@
+.steals-body .page-header { padding-block: 16px; }
+.steals-body .page-header h1 { margin-top: 4px; }
+.steals-body .page-header p { margin-top: 4px; }
+.steals-page .content-card { padding: 16px; }
+
+.steals-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  max-width: 1120px;
+  font-variant-numeric: tabular-nums;
+}
+
+.steals-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.steals-page .filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.2fr 1fr 1.8fr;
+  gap: 12px;
+}
+
+.steals-page :is(label, select, input) {
+  min-width: 0;
+  width: 100%;
+}
+
+.steals-page .rank-switch button { font-weight: 700; }
+#views button { min-width: 96px; }
+#scope { margin: 0 0 8px; font-size: 16px; }
+#totals { margin: 0; }
+#totals strong { color: var(--accent-dark); }
+.steals-toolbar .eyebrow { color: var(--accent-dark); margin: 0 0 3px; }
+#count { color: var(--muted); font-size: 14px; font-weight: bold; }
+#rule { margin: 10px 0 14px; }
+
+.steals-ranking .compact-table { min-width: 0; }
+.steals-ranking tr { cursor: auto; }
+.steals-ranking :is(th,td) { padding: 11px 14px; font-size: 15px; }
+.steals-ranking :is(th,td):first-child { width: 64px; text-align: center; }
+.steals-ranking .affiliation { text-align: left; }
+.steals-ranking td small { display: none; }
+.steals-ranking td a { font-weight: 700; }
+.steals-ranking th[aria-sort] { background: var(--accent-dark); color: white; }
+.steals-ranking .active-stat { color: var(--accent-dark); font-weight: 800; background: #0f766e0b; }
+.steals-ranking .place {
+  display: inline-block;
+  min-width: 30px;
+  line-height: 26px;
+  font-weight: 700;
+  border-radius: 6px;
+}
+.steals-ranking .leading { background: var(--gold-soft); color: #85550c; }
+
+@media (max-width: 760px) {
+  .steals-body .page-header { padding: 12px; }
+  .steals-body .page-header h1 { font-size: 24px; }
+  .steals-body .page-header p { font-size: 13px; }
+  .steals-page { gap: 10px; }
+  .steals-toolbar { margin-bottom: 10px; }
+  .steals-page .content-card { padding: 12px; }
+  .steals-page .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .steals-page .filters label:last-child { grid-column: 1 / -1; }
+  .steals-page .filters :is(select,input) { font-size: 16px; }
+  .steals-page .rank-switch { gap: 4px; }
+  .steals-page .rank-switch button, #reset { padding: 6px; font-size: 13px; }
+  #views button { min-width: 60px; }
+  #metrics { display: grid; grid-template-columns: repeat(3, 1fr) 1.2fr; }
+  #metrics button { padding: 6px 1px; }
+  #totals { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  #totals .summary-card { padding: 9px 1px; text-align: center; }
+  #totals strong { font-size: 20px; }
+  #totals span { font-size: 11px; }
+  .steals-ranking .affiliation { display: none; }
+  .steals-ranking td small { display: block; margin-top: 2px; color: var(--muted); }
+  .steals-ranking :is(th,td) { padding: 9px 4px; font-size: 13px; }
+  .steals-ranking :is(th,td):first-child { width: 36px; }
+  .steals-ranking td:nth-child(2) { white-space: normal; overflow-wrap: anywhere; }
+  .steals-ranking h2 { font-size: 20px; }
+}
+
+@media (max-width: 380px) {
+  .steals-ranking :is(th,td) { padding: 8px 2px; font-size: 12px; }
+  #metrics button { font-size: 12px; }
+  .steals-page .content-card { padding: 8px; }
+}
+
+#seasonSteals .wide-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 640px) {
+  #seasonSteals .wide-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
