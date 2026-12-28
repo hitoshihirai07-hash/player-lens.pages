@@ -207,6 +207,9 @@
     const params = new URLSearchParams(location.search);
     const initialTeam = params.get("team");
     data = await D.loadInterleagueData();
+    if (window.PlayerLensSeason.year === 2027 && !data.batters.length && !data.pitchers.length) {
+      return window.PlayerLensSeason.showWaiting(document.querySelector("main"));
+    }
     if (initialTeam && D.TEAM_TO_FULL[initialTeam]) {
       state.team = initialTeam;
       state.league = D.leagueOfTeam(initialTeam) || "all";

@@ -242,6 +242,9 @@
 
   try {
     rows = await D.loadFieldingData();
+    if (window.PlayerLensSeason.year === 2027 && !rows.length) {
+      return window.PlayerLensSeason.showWaiting(document.querySelector("main"));
+    }
     els.league.addEventListener("change", () => {
       state.league = els.league.value;
       render();

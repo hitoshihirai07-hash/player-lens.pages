@@ -73,12 +73,17 @@
     return map;
   }
   function applySeason(map,rows,kind,year) {
+    if (!Number.isInteger(year) || year <= 2026) throw new Error('基準年以前は加算できません');
+    if ([...map.values()].some(p=>p.years.includes(year))) throw new Error(year+'年は加算済みです');
     const seen=new Set();
     const required=kind==='batter' ? ['選手ID','試合','打席','打数','安打','塁打','本塁打','打点','盗塁','四球','死球','犠飛'] :
       ['選手ID','登板','投球回','自責点','安打','与四球','奪三振'];
     if(rows.length && required.some(k=>!(k in rows[0])))throw new Error(`${year}年${kind==='batter'?'野手':'投手'}の年度CSVには ${required.filter(k=>!(k in rows[0])).join('、')} 列が必要です。`);
     for(const r of rows){
+      const games = String(kind==='pitcher' ? r.登板 : r.試合).trim();
+      if(!/^\d+$/.test(games)) throw new Error(year+'年の出場数が不正です');
       const id=normalizeId(r.選手ID);
+      if(!/^\d{8}$/.test(id) || id==="00000000")throw new Error(year+'年の選手IDが不正です');
       if(seen.has(id))throw new Error(`${year}年の選手ID重複: ${id}`);
       seen.add(id);
       let target=map.get(id);
@@ -148,22 +153,33 @@
     return './player?' + new URLSearchParams({ type, team, name: row.選手名 });
   }
   async function loadText(url){const resp=await fetch(url,{cache:'no-cache'});if(!resp.ok)throw new Error(`取得できません: ${url} (${resp.status})`);return resp.text();}
-  async function load(){
+  async function load(throughYear){
     const manifest=JSON.parse(await loadText(BASE_PATH+'seasons.json'));
     if(manifest.baseYear!==2026||!Array.isArray(manifest.seasons))throw new Error('通算成績の年度設定が不正です');
     const [b,p]=await Promise.all([loadText(BASE_PATH+manifest.baseBatter),loadText(BASE_PATH+manifest.basePitcher)]);
     const batters=buildBaseline(parseCSV(b),'batter');const pitchers=buildBaseline(parseCSV(p),'pitcher');
     const seasons=[...manifest.seasons].sort((a,b)=>a.year-b.year);
     let previous=manifest.baseYear;
+    const files = new Set([manifest.baseBatter, manifest.basePitcher]);
     for(const s of seasons){
       if(!Number.isInteger(s.year)||s.year<=previous||!s.batter||!s.pitcher)throw new Error('年度設定に重複・不足があります');
+      if(s.year>throughYear) break;
+      if(s.year!==previous+1 || s.batter===s.pitcher || [s.batter,s.pitcher].some(file=>files.has(file)||file.includes('/')||!file.endsWith('.csv'))) throw new Error('通算成績の年度またはファイルが重複・不足しています');
+      files.add(s.batter);
+      files.add(s.pitcher);
       previous=s.year;
       const [bt,pt]=await Promise.all([loadText(BASE_PATH+s.batter),loadText(BASE_PATH+s.pitcher)]);
-      applySeason(batters,parseCSV(bt),'batter',s.year);
-      applySeason(pitchers,parseCSV(pt),'pitcher',s.year);
+      const br=parseCSV(bt), pr=parseCSV(pt);
+      if(!br.length || !pr.length) throw new Error(s.year+'年の通算用データが空です');
+      applySeason(batters,br,'batter',s.year);
+      applySeason(pitchers,pr,'pitcher',s.year);
     }
     return {year:previous,baseYear:manifest.baseYear,batters:finalize(batters,'batter'),pitchers:finalize(pitchers,'pitcher'),baseBatters:finalize(buildBaseline(parseCSV(b),'batter'),'batter'),basePitchers:finalize(buildBaseline(parseCSV(p),'pitcher'),'pitcher')};
   }
-  let promise;
-  return {load:()=>promise||(promise=load().catch(e=>{promise=null;throw e;})),parseCSV,normalizeName,normalizeId,teams,toNumber,toCount,outsFromInnings,inningsFromOuts,buildBaseline,applySeason,finalize,milestones,playerUrl,escapeHtml};
+  const loads = new Map();
+  function loadThrough(year = Infinity) {
+    if (!loads.has(year)) loads.set(year, load(year).catch(error => { loads.delete(year); throw error; }));
+    return loads.get(year);
+  }
+  return {load:loadThrough,parseCSV,normalizeName,normalizeId,teams,toNumber,toCount,outsFromInnings,inningsFromOuts,buildBaseline,applySeason,finalize,milestones,playerUrl,escapeHtml};
 });

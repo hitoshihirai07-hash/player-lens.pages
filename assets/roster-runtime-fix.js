@@ -57,10 +57,7 @@
   }
 
   async function loadFixedRosterData() {
-    const response = await fetch(rosterUrl, { cache: "no-store" });
-    if (!response.ok) throw new Error(`registration_history.csv: HTTP ${response.status}`);
-
-    const rows = parseCsv(await response.text());
+    const rows = await window.PlayerLensSeason.read(rosterUrl.href, parseCsv);
     return rows
       .map((row) => {
         const team = D.shortTeam(row["球団名"] || row["球団"] || row["チーム"] || "");

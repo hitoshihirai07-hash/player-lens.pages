@@ -48,10 +48,8 @@
     return rows.map((values) => Object.fromEntries(headers.map((header, index) => [header, values[index] ?? ""])));
   }
 
-  async function fetchCsv(name) {
-    const response = await fetch(new URL(name, dataBase), { cache: "no-store" });
-    if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
-    return parseCsv(await response.text());
+  function fetchCsv(name) {
+    return window.PlayerLensSeason.read(new URL(name, dataBase).href, parseCsv, true);
   }
 
   function ageFromBirthdate(value) {
@@ -61,7 +59,7 @@
     const y = Number(match[1]);
     const m = Number(match[2]);
     const d = Number(match[3]);
-    const today = new Date();
+    const today = window.PlayerLensSeason.asOf;
     let age = today.getFullYear() - y;
     const passed = today.getMonth() + 1 > m || (today.getMonth() + 1 === m && today.getDate() >= d);
     if (!passed) age -= 1;

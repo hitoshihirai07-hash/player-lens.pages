@@ -407,6 +407,9 @@
   try {
     populateOpponentOptions();
     state.data = await Data.loadStarterBatteryData();
+    if (window.PlayerLensSeason.year === 2027 && !state.data.games.length && !state.data.pitchers.length && !state.data.batteries.length) {
+      return window.PlayerLensSeason.showWaiting(document.querySelector("main"));
+    }
     applyUrlFilters();
     renderSummary();
     setView(state.view);

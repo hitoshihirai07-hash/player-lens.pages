@@ -286,6 +286,7 @@
 
   function syncUrl() {
     const next = new URLSearchParams();
+    if (D.year === 2027) next.set("year", D.year);
     if (state.view !== "summary") next.set("view", state.view);
     if (refs.date.value && refs.date.value !== state.maxDate) next.set("date", refs.date.value);
     if (refs.league.value !== "all") next.set("league", refs.league.value);
@@ -397,6 +398,9 @@
 
   try {
     state.rows = await D.loadPitcherDailyData();
+    if (window.PlayerLensSeason.year === 2027 && !state.rows.length) {
+      return window.PlayerLensSeason.showWaiting(document.querySelector("main"));
+    }
     const dates = state.rows.map((row) => row["試合日"]).filter(Boolean).sort();
     state.minDate = dates[0] || "";
     state.maxDate = dates.at(-1) || "";

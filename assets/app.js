@@ -1,3 +1,4 @@
+const season = window.PlayerLensSeason;
 const DATA_FILES = {
   batters: "./data/2026stats_batter.csv",
   pitchers: "./data/2026stats_pitcher.csv",
@@ -96,7 +97,7 @@ const RANKINGS = [
     minKey: "打席",
     minValue: 10,
     columns: ["年齢", "打席", "打率", "OPS", "本塁打", "打点"],
-    filter: (row) => toNumber(row["年齢"]) <= 25,
+    filter: (row) => (season.year === 2026 || toNumber(row["年齢"]) > 0) && toNumber(row["年齢"]) <= 25,
   },
   {
     id: "batter-hidden",
@@ -181,7 +182,7 @@ const RANKINGS = [
     minKey: "投球回_計算用",
     minValue: 3,
     columns: ["年齢", "投球回", "防御率", "奪三振", "勝利"],
-    filter: (row) => toNumber(row["年齢"]) <= 25,
+    filter: (row) => (season.year === 2026 || toNumber(row["年齢"]) > 0) && toNumber(row["年齢"]) <= 25,
   },
   {
     id: "pitcher-vs-right",
@@ -303,7 +304,7 @@ function ageFromBirthdate(value) {
   const match = text.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$/);
   if (!match) return "";
   const [, y, m, d] = match.map(Number);
-  const today = new Date();
+  const today = season.asOf;
   let age = today.getFullYear() - y;
   const passed = today.getMonth() + 1 > m || (today.getMonth() + 1 === m && today.getDate() >= d);
   if (!passed) age -= 1;
@@ -327,11 +328,11 @@ function playerKey(row) {
 
 function playerDetailUrl(row, type) {
   const params = new URLSearchParams({ type, team: shortTeam(row["チーム"]), name: row["選手名"] });
-  return `./player?${params.toString()}`;
+  return season.withYear(`./player?${params.toString()}`);
 }
 
 function teamDetailUrl(team) {
-  if (TEAM_SLUGS[team]) return `./teams/${TEAM_SLUGS[team]}`;
+  if (TEAM_SLUGS[team]) return season.withYear(`./teams/${TEAM_SLUGS[team]}`);
   const params = new URLSearchParams({ team });
   return `./team?${params.toString()}`;
 }
@@ -387,9 +388,7 @@ async function loadCsv(path, optional = false, timeoutMs = CORE_TIMEOUT_MS) {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(path, { cache: "default", signal: controller.signal });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return parseCsv(await response.text());
+    return await season.read(path, parseCsv, optional, { cache: season.year === 2026 ? "default" : "no-store", signal: controller.signal });
   } catch (error) {
     if (optional) {
       console.warn(`Optional data could not be loaded: ${path}`, error);
@@ -1068,8 +1067,8 @@ function renderDataStatus() {
   if (!els.dataStatus) return;
   const cards = [
     ["基本成績", state.coreDate ? formatJapaneseDate(state.coreDate) : "公開中", "打者・投手ランキング"],
-    ["左右別", state.splitsReady && state.splitDate ? formatJapaneseDate(state.splitDate) : "左右別あり", "対右・対左の成績"],
-    ["直近6試合", state.recentReady && state.recentDate ? formatJapaneseDate(state.recentDate) : "直近6試合", "選手ごとに集計"],
+    ["左右別", state.splitsReady && state.splitDate ? formatJapaneseDate(state.splitDate) : season.year === 2027 ? (state.splitsReady ? "公開中" : "未取得") : "左右別あり", "対右・対左の成績"],
+    ["直近6試合", state.recentReady && state.recentDate ? formatJapaneseDate(state.recentDate) : season.year === 2027 && !state.recentAvailable ? "未取得" : "直近6試合", "選手ごとに集計"],
     ["守備・登録状況", "専用ページ", "守備・登録・守備位置は各ページで確認"],
   ];
   els.dataStatus.innerHTML = cards.map(([label, value, note]) => `
@@ -1170,6 +1169,11 @@ async function boot() {
       loadCsv(DATA_FILES.master, false, CORE_TIMEOUT_MS),
     ]);
 
+    if (season.year === 2027 && !battersRaw.length && !pitchersRaw.length) {
+      setStatus("2027年・公開待ち");
+      season.showWaiting(document.querySelector("main"), "2027年の打者・投手成績は公開待ちです。2026年の確定成績は年度を切り替えて確認できます。");
+      return;
+    }
     state.indexes = buildMasterIndexes(masterRaw);
     state.batters = enrichRows(battersRaw, state.indexes).map(addBatterScores);
     const normalizedPitchers = dedupeTransferredPitchers(pitchersRaw.map(normalizePitcherRow), state.indexes);
@@ -1177,9 +1181,10 @@ async function boot() {
     state.coreDate = maxDateFromRows(pitchersRaw);
     addQualificationFlags(state.batters, state.pitchers);
 
+    if (season.year === 2027 && !state.batters.length && state.pitchers.length) state.rankingId = "pitcher-overall";
     renderTeamFilter();
     render();
-    setStatus("2026年データ");
+    setStatus(`${season.year}年データ`);
 
     if (window.performance?.mark && window.performance?.measure) {
       performance.mark("player-lens-core-ready");

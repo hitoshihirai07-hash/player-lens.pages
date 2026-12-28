@@ -276,6 +276,7 @@
 
   function updateUrl() {
     const q = new URLSearchParams();
+    if (D.year === 2027) q.set("year", D.year);
     if (state.view !== "summary") q.set("view", state.view);
     if (refs.date.value && refs.date.value !== state.maxDate) q.set("date", refs.date.value);
     if (refs.league.value !== "all") q.set("league", refs.league.value);
@@ -331,6 +332,9 @@
 
   try {
     const [gameRows, seasonData] = await Promise.all([D.loadBatterGameData(), D.loadData()]);
+    if (window.PlayerLensSeason.year === 2027 && !gameRows.length) {
+      return window.PlayerLensSeason.showWaiting(document.querySelector("main"));
+    }
     state.rows = gameRows;
     state.positionPlayers = new Set(
       seasonData.batters

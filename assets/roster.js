@@ -409,6 +409,9 @@
 
   try {
     const rows = await D.loadRosterData();
+    if (window.PlayerLensSeason.year === 2027 && !rows.length) {
+      return window.PlayerLensSeason.showWaiting(document.querySelector("main"));
+    }
     fillTeamOptions(rows);
     const updated = rows.map((row) => row["更新日"]).filter(Boolean).sort().at(-1);
     updatedAtEl.textContent = updated ? `最終更新：${formatDate(updated)}` : "最終更新日：確認中";

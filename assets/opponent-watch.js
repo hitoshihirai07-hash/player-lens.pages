@@ -264,6 +264,9 @@
     if (requestedTeam && D.TEAM_TO_FULL[requestedTeam]) state.team = requestedTeam;
     if (requestedPlayerTeam && D.TEAM_TO_FULL[requestedPlayerTeam]) state.playerTeam = requestedPlayerTeam;
     matchup = await D.loadOpponentStatsData();
+    if (window.PlayerLensSeason.year === 2027 && !matchup.batters.length && !matchup.pitchers.length) {
+      return window.PlayerLensSeason.showWaiting(document.querySelector("main"));
+    }
     els.team.addEventListener("change", () => {
       state.team = els.team.value;
       render();

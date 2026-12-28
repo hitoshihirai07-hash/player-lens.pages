@@ -111,9 +111,7 @@
   }
 
   async function loadCsv(path) {
-    var response = await fetch(path, { cache: "no-store" });
-    if (!response.ok) throw new Error("データを読み込めませんでした");
-    return parseCsv(await response.text());
+    return window.PlayerLensSeason.read(path, parseCsv);
   }
 
   function normalizeDate(value) {
@@ -753,6 +751,7 @@
           state.activeKeys.add(playerKey(name, team));
         }
       });
+      if (!state.preview.length && D.year === 2027) return window.PlayerLensSeason.showWaiting(document.querySelector("main"), "2027年の予告先発データは未取得です。");
       if (!state.preview.length) throw new Error("表示できる予告先発がありません");
       renderDateOptions();
       renderTeamOptions("巨人");

@@ -46,6 +46,7 @@
 
   function syncUrl() {
     const query = new URLSearchParams({ type: state.type });
+    if (D.year === 2027) query.set("year", D.year);
     if (state.month) query.set("month", state.month);
     history.replaceState(null, "", `./monthly-stats?${query.toString()}`);
   }
@@ -146,6 +147,11 @@
     const ranked = scopedRankedRows();
     renderSummary(ranked);
     renderTable(ranked);
+    if (D.year === 2027 && !state.rows.length) {
+      status.textContent = window.PlayerLensSeason.waiting;
+      summary.replaceChildren();
+      return;
+    }
     status.textContent = `${M.monthLabel(state.month, true)} / ${typeLabel()} / ${scopeLabel()}`;
   }
 

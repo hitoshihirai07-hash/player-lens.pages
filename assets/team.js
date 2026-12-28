@@ -4,7 +4,7 @@ function ensurePlayerLensDataRuntimeFix() {
   window.__playerLensDataRuntimeFixPromise = new Promise((resolve, reject) => {
     const script = document.createElement("script");
     const prefix = location.pathname.includes("/teams/") ? "../" : "./";
-    script.src = `${prefix}assets/site-data-runtime-fix.js?v=20260822-batter-team-fix`;
+    script.src = `${prefix}assets/site-data-runtime-fix.js?v=20261228`;
     script.onload = () => resolve();
     script.onerror = () => reject(new Error("データ修正スクリプトを読み込めませんでした"));
     document.head.appendChild(script);
@@ -200,6 +200,9 @@ function ensurePlayerLensDataRuntimeFix() {
 
   try {
     const [data, insight, fieldingRows, interleague] = await Promise.all([D.loadData(), D.loadInsightData(), D.loadFieldingData(), D.loadInterleagueData()]);
+    if (D.year === 2027 && !data.batters.length && !data.pitchers.length) {
+      return window.PlayerLensSeason.showWaiting(document.querySelector("main"));
+    }
     const batters = data.batters.filter((row) => row["チーム"] === team);
     const pitchers = data.pitchers.filter((row) => row["チーム"] === team);
     const fielding = fieldingRows.filter((row) => row["チーム"] === team);

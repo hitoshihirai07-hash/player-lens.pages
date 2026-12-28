@@ -26,7 +26,8 @@
   let byTeam = new Map();
   let selectedTeam = "";
   let isFinal = false;
-  let seasonYear = main?.dataset.seasonYear || "2026";
+  const seasonYear = dataApi.year;
+  main.dataset.seasonYear = String(seasonYear);
 
   function esc(value) {
     return String(value ?? "")
@@ -135,6 +136,7 @@
       ? `対象は${seasonYear}年の公式戦（交流戦を含む）です。勝率とゲーム差は勝敗から算出しています。`
       : "勝率・ゲーム差・勝利数シミュレーションは現在の勝敗と残り試合から計算しています。");
     setText("team-detail-title", isFinal ? "球団ごとの最終成績を見る" : "球団ごとの残り試合を見る");
+    setText("remainingTitle", isFinal ? "対球団別の最終対戦成績" : "対球団別の成績と残り試合");
     setText("opponentEyebrow", isFinal ? "Final Matchups" : "Remaining Matchups");
     setText("opponentNote", isFinal
       ? "同一リーグの公式戦と交流戦の最終対戦成績を表示しています。"
@@ -332,17 +334,12 @@
 
   try {
     if (!dataApi?.loadStandingsData) throw new Error("順位データ読込機能がありません");
+    if (seasonYear === 2027) updatePageForSeason();
     rows = await dataApi.loadStandingsData();
+    if (seasonYear === 2027 && !rows.length) return window.PlayerLensSeason.showWaiting(main);
     if (!Array.isArray(rows) || !rows.length) throw new Error("順位データが空です");
     // CSVの行位置で球団を判断しない。必ず球団名で紐付ける。
     byTeam = new Map(rows.map((row) => [row["球団"], row]));
-    // 新年度のCSVに「年度」列がなくても、更新日が当該シーズンなら表示年を追従させる。
-    const yearFromData = rows.map((row) => String(row["年度"] || row["年"] || "").trim())
-      .find((value) => /^20\d{2}$/.test(value));
-    const yearFromUpdate = rows.map((row) => String(row["更新日"] || "").trim())
-      .map((value) => value.match(/^(20\d{2})[\/-]/)?.[1] || "")
-      .find(Boolean);
-    seasonYear = yearFromData || yearFromUpdate || seasonYear;
     isFinal = hasFinishedSeason(rows);
     updatePageForSeason();
     renderOverview();

@@ -35,6 +35,18 @@
     { label: "投手登板履歴", path: "./data/pitcher_daily_results.csv", dateField: "試合日", status: "シーズン終了" },
   ];
 
+  const season = window.PlayerLensSeason;
+  if (season.year === 2027) {
+    // Only the in-season feeds use the new directory. The changelog itself remains dated.
+    const separate = /\/data\/(?:farm\/|national-team\/|draft|npb_transactions_)/;
+    for (let i = files.length - 1; i >= 0; i--) {
+      if (separate.test(files[i].path)) files.splice(i, 1);
+    }
+    files.push({label: "予告先発", path: "./data/preview_starter.csv", dateField: "試合日"});
+    files.find(file => file.path.endsWith("/npb_standings.csv")).label = "順位・対戦成績";
+    document.getElementById("dataUpdatesTitle").textContent = "2027年 データ更新状況";
+    document.getElementById("dataUpdatesTitle").nextElementSibling.textContent = "一軍成績の取得状況です。配信前の項目は未取得と表示します。";
+  }
   const rowsEl = document.getElementById("updateRows");
   const summaryEl = document.getElementById("updateSummary");
 
@@ -94,9 +106,8 @@
 
   async function report(file) {
     try {
-      const response = await fetch(file.path, { cache: "no-store" });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const rows = parseCsv(await response.text());
+      const rows = await season.read(file.path, parseCsv);
+      if (season.year === 2027) file.status = rows.length ? "掲載中" : "未取得";
       const dateField = file.dateField === undefined ? "更新日" : file.dateField;
       const dataDate = dateField ? rows.map((row) => sortableDate(row[dateField])).filter(Boolean).sort().at(-1) || "" : "";
       return { ...file, ok: true, rowCount: rows.length, dataDate };
@@ -110,18 +121,19 @@
     const reports = await Promise.all(files.map(report));
     const totalRows = reports.reduce((sum, item) => sum + item.rowCount, 0);
     const failed = reports.filter((item) => !item.ok).length;
+    const pending = reports.filter(item => item.status === "未取得").length;
     const active = reports.find((item) => item.active);
     summaryEl.innerHTML = [
       ["掲載件数（延べ）", totalRows.toLocaleString("ja-JP")],
       ["データ項目", reports.length],
-      ["入退団情報の更新日", active?.ok ? active.dataDate || "―" : "確認必要"],
-      ["読込状況", failed === 0 ? "正常" : `${failed}件確認必要`],
+      season.year === 2027 ? ["未取得", pending] : ["入退団情報の更新日", active?.ok ? active.dataDate || "―" : "確認必要"],
+      ["読込状況", failed ? `${failed}件確認必要` : pending ? "一部または全件が未取得" : "正常"],
     ].map(([label, value]) => `<article class="summary-card"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></article>`).join("");
 
     rowsEl.innerHTML = reports.map((item) => `
       <tr>
         <td>${escapeHtml(item.label)}</td>
-        <td>${item.ok ? item.rowCount.toLocaleString("ja-JP") : "読込失敗"}</td>
+        <td>${item.status === "未取得" ? "―" : item.ok ? item.rowCount.toLocaleString("ja-JP") : "読込失敗"}</td>
         <td>${escapeHtml(item.ok ? item.dataDate || "―" : "―")}</td>
         <td>${escapeHtml(item.ok ? item.status : "確認必要")}</td>
       </tr>

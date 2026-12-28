@@ -19,7 +19,7 @@
   <meta name="twitter:image" content="https://player-lens-pages.pages.dev/assets/player-lens-ogp.png">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7687416670736373" crossorigin="anonymous"></script>
   <link rel="icon" href="./assets/player-lens-icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./assets/styles.css?v=20260904-pennant-race">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261228">
   <style>
     /* 全日程終了後は対戦成績表を横幅いっぱいに表示する。 */
     .standings-shell.is-final .standings-detail-grid { grid-template-columns: minmax(0, 1fr); }
@@ -30,8 +30,8 @@
 <body>
   <header class="page-header">
     <a class="brand-mini" href="./"><img src="./assets/player-lens-icon.svg" alt="">Player Lens</a>
-    <h1 id="standingsPageHeading">2026年プロ野球 最終順位・対戦成績</h1>
-    <p id="standingsPageDescription">2026年の最終順位と、同一リーグ・交流戦の対戦成績を球団ごとに確認できます。</p>
+    <h1 id="standingsPageHeading" data-season-copy>2026年プロ野球 最終順位・対戦成績</h1>
+    <p id="standingsPageDescription" data-season-copy>2026年の最終順位と、同一リーグ・交流戦の対戦成績を球団ごとに確認できます。</p>
   </header>
   <nav class="site-nav" aria-label="サイト内メニュー">
     <a href="./">ランキング</a>
@@ -62,9 +62,9 @@
     <section class="intro-band standings-intro">
       <div>
         <p class="eyebrow" id="standingsIntroEyebrow">Final Standings &amp; Matchups</p>
-        <h2 id="standingsIntroHeading">2026年の公式戦最終成績を振り返る</h2>
+        <h2 id="standingsIntroHeading" data-season-copy>2026年の公式戦最終成績を振り返る</h2>
         <p id="standingsIntroText">セ・パ12球団の最終順位と、各球団の対戦成績をまとめています。</p>
-        <p class="small-note" id="standingsIntroNote">勝率・ゲーム差は勝敗から算出しています。対象は2026年公式戦（交流戦を含む）です。</p>
+        <p class="small-note" id="standingsIntroNote" data-season-copy>勝率・ゲーム差は勝敗から算出しています。対象は2026年公式戦（交流戦を含む）です。</p>
       </div>
       <div class="standings-updated" id="standingsUpdated">更新日を確認中</div>
     </section>
@@ -162,7 +162,8 @@
     <a href="./disclaimer">免責事項</a>
     <a href="./contact">お問い合わせ</a><a href="https://wavebox.me/wave/ehqzbh48r9dg0ivi/" target="_blank" rel="noopener">匿名でひとこと</a>
   </footer>
-  <script src="./assets/site-data.js?v=20260904-pennant-race"></script>
-  <script src="./assets/standings.js?v=20261101-season-final"></script>
+  <script src="./assets/season.js?v=20261228"></script>
+  <script src="./assets/site-data.js?v=20261228"></script>
+  <script src="./assets/standings.js?v=20261228"></script>
 </body>
 </html>

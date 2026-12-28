@@ -1,5 +1,6 @@
 (async function () {
   const D = window.PlayerLensData;
+  const season = window.PlayerLensSeason;
   const params = new URLSearchParams(location.search);
   const name = params.get("name") || "";
   const team = params.get("team") || "";
@@ -37,6 +38,9 @@
   }
 
   function splitTable(row, isBatter) {
+    if (season.isMissing(`${season.year}_${isBatter ? "batter" : "pitcher"}_left_and_right_stats.csv`)) {
+      return '<p class="empty-state">左右別成績は未取得です。</p>';
+    }
     if (isBatter) {
       const columns = ["区分", "打数", "打率", "安打", "本塁打", "三振", "四球", "死球", "犠打", "犠飛"];
       const rows = [
@@ -476,12 +480,18 @@
       D.loadStarterBatteryData(),
       type === "pitcher" ? D.loadPitcherDailyData() : Promise.resolve([]),
       type !== "pitcher" ? D.loadBatterGameData() : Promise.resolve([]),
-      type !== "pitcher" && window.PlayerLensSteals ? window.PlayerLensSteals.load(2026).catch(() => []) : [],
+      type !== "pitcher" && window.PlayerLensSteals ? window.PlayerLensSteals.load(season.year).catch(() => []) : [],
     ]);
     const rows = type === "pitcher" ? data.pitchers : data.batters;
     const exactRow = rows.find((candidate) => D.shortTeam(candidate["チーム"]) === D.shortTeam(team) && playerNameKey(candidate["選手名"]) === playerNameKey(name));
     const nameRows = rows.filter((candidate) => playerNameKey(candidate["選手名"]) === playerNameKey(name));
     const row = exactRow || (nameRows.length === 1 ? nameRows[0] : null);
+    if (!row && season.year === 2027) {
+      title.textContent = `${name || "選手詳細"} ${season.year}成績`;
+      document.title = title.textContent + " | Player Lens";
+      lead.textContent = team;
+      return season.showWaiting(content, "この選手の2027年の一軍成績はまだありません。");
+    }
     if (!row) {
       content.innerHTML = `<section class="content-card">選手が見つかりませんでした。</section>`;
       return;
@@ -516,12 +526,12 @@
     const scoreless = !isBatter
       ? D.currentScorelessStreak(pitcherDailyRows.filter((item) => playerNameKey(item["選手名"]) === playerNameKey(row["選手名"])))
       : { games: 0, startDate: "" };
-    const batterStreak = isBatter
+    const batterStreak = isBatter && !season.isMissing("batter_game_result.csv")
       ? D.batterStreakSummary(batterGameRows.filter((item) => playerNameKey(item["選手名"]) === playerNameKey(row["選手名"])))
       : null;
 
-    document.title = `${row["選手名"]} 2026成績 | Player Lens`;
-    title.textContent = `${row["選手名"]} 2026成績`;
+    document.title = `${row["選手名"]} ${season.year}成績 | Player Lens`;
+    title.textContent = `${row["選手名"]} ${season.year}成績`;
     lead.textContent = `${row["チーム"]} / ${row["年齢"] || "-"}歳 / ${row["ポジション"] || "-"} / ${row["投"] || "-"}投${row["打"] || "-"}打`;
 
     const mainMetrics = isBatter
@@ -538,7 +548,7 @@
       : [
           ["登板", row["登板"] || "0"],
           ["先発 / 救援", `${row["先発"] || 0} / ${row["救援"] || 0}`],
-          ["無失点継続", `${scoreless.games}試合`],
+          ["無失点継続", season.isMissing("pitcher_daily_results.csv") ? "未取得" : `${scoreless.games}試合`],
           ["無失点継続開始日", scoreless.startDate ? formatDate(scoreless.startDate) : "—"],
           ["投球回", row["投球回"]],
           ["防御率", D.formatValue(row["防御率"], "防御率")],

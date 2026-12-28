@@ -180,6 +180,7 @@
   try {
     if (!dataApi?.loadPennantRaceData) throw new Error("ペナントレースデータ読込機能がありません");
     rows = await dataApi.loadPennantRaceData();
+    if (!rows.length && dataApi.year === 2027) return window.PlayerLensSeason.showWaiting(document.querySelector("main"));
     if (!rows.length) throw new Error("ペナントレースデータが空です");
 
     const latest = rows.map((row) => String(row["更新基準日"] || "")).filter(Boolean).sort().at(-1) || "";

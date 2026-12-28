@@ -106,6 +106,13 @@
     get("count").textContent = "データ読込中";
     try {
       players = await S.load(year.value);
+      if (!players.length) {
+        get("count").textContent = "公開待ち";
+        get("message").textContent = window.PlayerLensSeason.waiting;
+        get("message").hidden = false;
+        get("rows").replaceChildren();
+        return;
+      }
       render();
     } catch (error) {
       get("count").textContent = "読込エラー";
@@ -142,7 +149,12 @@
     render();
   });
   league.addEventListener("change", () => { refreshTeams(""); render(); });
-  year.addEventListener("change", load);
+  year.addEventListener("change", () => {
+    const url = new URL(location.href);
+    url.searchParams.set("year", year.value);
+    location.assign(url.href);
+  });
+  if (D.year === 2027) document.querySelector('a[href*="bis/2026/stats"]')?.closest("p")?.remove();
   team.addEventListener("change", render);
   minimum.addEventListener("change", render);
   search.addEventListener("input", render);

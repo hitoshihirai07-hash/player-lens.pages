@@ -1,4 +1,11 @@
 (function () {
+  const season = window.PlayerLensSeason;
+  // The admin and national-team pages also use these parsers, with no regular-season selector.
+  if (!season && typeof location !== "undefined" && new URLSearchParams(location.search).get("year") === "2027"
+      && !/\/(admin|japan|japan-tournament)(?:\.html)?$/.test(location.pathname)) {
+    throw new Error("年度設定を読み込めませんでした。");
+  }
+  const year = season?.year || 2026;
   const DATA_FILES = {
     batters: "./data/2026stats_batter.csv",
     pitchers: "./data/2026stats_pitcher.csv",
@@ -174,7 +181,7 @@
     { id: "batter-overall", label: "打者総合", type: "batter", scoreKey: "打者総合スコア", minKey: "打席", minValue: 20 },
     { id: "batter-power", label: "長打", type: "batter", scoreKey: "長打スコア", minKey: "打席", minValue: 20 },
     { id: "batter-qualified", label: "規定打席", type: "batter", scoreKey: "打者総合スコア", minKey: "打席", minValue: 0, filter: (row) => row["規定打席到達"] === "到達" },
-    { id: "batter-young", label: "25歳以下打者", type: "batter", scoreKey: "若手スコア", minKey: "打席", minValue: 10, filter: (row) => toNumber(row["年齢"]) <= 25 },
+    { id: "batter-young", label: "25歳以下打者", type: "batter", scoreKey: "若手スコア", minKey: "打席", minValue: 10, filter: (row) => (year === 2026 || toNumber(row["年齢"]) > 0) && toNumber(row["年齢"]) <= 25 },
     { id: "batter-hidden", label: "穴場打者", type: "batter", scoreKey: "穴場スコア", minKey: "打席", minValue: 10, filter: (row) => toNumber(row["打席"]) <= 90 },
     { id: "batter-vs-right", label: "対右打者", type: "batter", scoreKey: "対右スコア", minKey: "対右打数", minValue: 10 },
     { id: "batter-vs-left", label: "対左打者", type: "batter", scoreKey: "対左スコア", minKey: "対左打数", minValue: 8 },
@@ -182,7 +189,7 @@
     { id: "starter", label: "先発", type: "pitcher", scoreKey: "先発スコア", minKey: "先発", minValue: 5, filter: (row) => isSeasonStarterEligible(row) },
     { id: "pitcher-qualified", label: "規定投球回", type: "pitcher", scoreKey: "投手総合スコア", minKey: "投球回_計算用", minValue: 0, filter: (row) => row["規定投球回到達"] === "到達" },
     { id: "reliever", label: "救援", type: "pitcher", scoreKey: "救援スコア", minKey: "救援", minValue: 20, filter: (row) => isSeasonRelieverEligible(row) },
-    { id: "pitcher-young", label: "若手投手", type: "pitcher", scoreKey: "若手投手スコア", minKey: "投球回_計算用", minValue: 3, filter: (row) => toNumber(row["年齢"]) <= 25 },
+    { id: "pitcher-young", label: "若手投手", type: "pitcher", scoreKey: "若手投手スコア", minKey: "投球回_計算用", minValue: 3, filter: (row) => (year === 2026 || toNumber(row["年齢"]) > 0) && toNumber(row["年齢"]) <= 25 },
     { id: "pitcher-vs-right", label: "対右投手", type: "pitcher", scoreKey: "対右投球スコア", minKey: "対右被打数", minValue: 10 },
     { id: "pitcher-vs-left", label: "対左投手", type: "pitcher", scoreKey: "対左投球スコア", minKey: "対左被打数", minValue: 10 },
   ];
@@ -254,7 +261,7 @@
     const y = Number(match[1]);
     const m = Number(match[2]);
     const d = Number(match[3]);
-    const today = new Date();
+    const today = season?.asOf || new Date();
     let age = today.getFullYear() - y;
     const passed = today.getMonth() + 1 > m || (today.getMonth() + 1 === m && today.getDate() >= d);
     if (!passed) age -= 1;
@@ -324,6 +331,7 @@
   }
 
   async function loadCsv(path, optional = false) {
+    if (season) return season.read(path, parseCsv, optional);
     const response = await fetch(path, { cache: "no-store" });
     if (!response.ok) {
       if (optional) return [];
@@ -826,13 +834,15 @@
 
   function playerUrl(row, type) {
     const params = new URLSearchParams({ type, team: shortTeam(row["チーム"]), name: row["選手名"] });
+    if (year === 2027) params.set("year", year);
     return `${rootPath()}player?${params.toString()}`;
   }
 
   function teamUrl(team) {
     const slug = TEAM_SLUGS[team];
-    if (slug) return `${rootPath()}teams/${slug}`;
+    if (slug) return `${rootPath()}teams/${slug}${year === 2027 ? "?year=2027" : ""}`;
     const params = new URLSearchParams({ team });
+    if (year === 2027) params.set("year", year);
     return `${rootPath()}team?${params.toString()}`;
   }
 
@@ -848,9 +858,9 @@
       aliasLabel,
       league: leagueOfTeam(team),
       slug: TEAM_SLUGS[team] || "",
-      seoTitle: `${team}（${full}）2026年選手成績・データ | Player Lens`,
-      seoHeading: `${team}（${full}）2026年選手成績`,
-      lead: `${full}（${aliasLabel}）の2026年成績を、打者・投手・直近6試合・守備・左右別・対球団別などから確認できます。`,
+      seoTitle: `${team}（${full}）${year}年選手成績・データ | Player Lens`,
+      seoHeading: `${team}（${full}）${year}年選手成績`,
+      lead: `${full}（${aliasLabel}）の${year}年成績を、打者・投手・直近6試合・守備・左右別・対球団別などから確認できます。`,
       description: `${full}（${aliasLabel}）の打者・投手・直近6試合・守備・左右別・対球団別・先発バッテリー・投手登板状況をまとめて確認できます。`,
     };
   }
@@ -1232,8 +1242,8 @@
       }
     }
 
-    const defenseLink = nav?.querySelector('a[href$="/defense"]');
-    if (defenseLink && !nav.querySelector('a[href$="/steals"]')) {
+    const defenseLink = nav?.querySelector('a[href$="/defense"],a[href*="/defense?"]');
+    if (defenseLink && !nav.querySelector('a[href$="/steals"],a[href*="/steals?"]')) {
       const link = document.createElement("a");
       link.href = dataPath("./steals");
       link.textContent = "盗塁";
@@ -1258,6 +1268,7 @@
   }
 
   window.PlayerLensData = {
+    year,
     DATA_QUESTION_MINIMUMS,
     RANKINGS,
     START_POSITIONS,

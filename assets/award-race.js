@@ -538,6 +538,10 @@
         D.loadFieldingData(),
         D.loadStandingsData(),
       ]);
+      if (window.PlayerLensSeason.year === 2027 && !data.batters.length && !data.pitchers.length) {
+        statusEl.textContent = "2027年・公開待ち";
+        return window.PlayerLensSeason.showWaiting(document.querySelector("main"));
+      }
       batterMap = new Map(data.batters.map((row) => [D.playerKey(row), row]));
       pitcherMap = new Map(data.pitchers.map((row) => [D.playerKey(row), row]));
       standingsMap = new Map(standings.map((row) => [row["球団"], row]));

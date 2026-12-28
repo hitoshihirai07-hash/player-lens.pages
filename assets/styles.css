@@ -4909,3 +4909,32 @@ tbody tr.is-selected {
   .pl-contact .pl-contact-grid { grid-template-columns: 1fr; }
   .pl-contact .pl-contact-primary { display: flex; width: 100%; }
 }
+
+/* A per-page switch: sharing the URL preserves the selected season. */
+.season-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px clamp(14px, 4vw, 56px);
+  background: var(--paper);
+  border-block: 1px solid var(--line);
+  font-size: .9rem;
+}
+.season-strip span { margin-right: 8px; font-weight: 700; color: var(--muted); }
+.season-strip a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 5px 16px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.season-strip a:hover { background: var(--accent-soft); }
+.season-strip a[aria-current="page"] { background: var(--accent-dark); color: white; }
+.season-strip a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.season-wait { margin: 16px 0; text-align: center; color: var(--ink); }
+.monthly-page-shell > *, .career-shell > *, .content-shell > [aria-labelledby="dataUpdatesTitle"] {
+  min-width: 0;
+}

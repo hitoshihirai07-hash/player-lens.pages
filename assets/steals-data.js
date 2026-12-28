@@ -19,9 +19,18 @@
   }
 
   async function load(year) {
-    const response = await fetch(`./data/${year}_steal.csv`, { cache: "no-store" });
-    if (!response.ok) throw new Error("盗塁成績を読み込めませんでした。");
-    const rows = D.parseCsv(await response.text());
+    const season = window.PlayerLensSeason;
+    const path = `./data/${year}_steal.csv`;
+    let rows;
+    if (season) {
+      rows = await season.read(path, D.parseCsv);
+    } else {
+      if (Number(year) !== 2026) throw new Error("年度設定を読み込めませんでした。");
+      const response = await fetch(path, { cache: "no-store" });
+      if (!response.ok) throw new Error("盗塁成績を読み込めませんでした。");
+      rows = D.parseCsv(await response.text());
+    }
+    if (!rows.length && Number(year) === 2027) return [];
     const seen = new Set();
     if (!rows.length) throw new Error("盗塁成績がありません。");
     return rows.map(row => {

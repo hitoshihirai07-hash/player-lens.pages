@@ -28,13 +28,17 @@
       const av=sortValue(a,state.sort),bv=sortValue(b,state.sort);const d=smallBetter.has(state.sort)?av-bv:bv-av;
       return d||String(a.選手名).localeCompare(String(b.選手名),'ja');
     });}
+  function playerLink(row,kind){
+    const url=C.playerUrl(row,kind);
+    return state.year!=='2026' && state.data.year===2027 ? url+'&year=2027' : url;
+  }
   function renderRanking(){
     const records=filtered(),maxPage=Math.max(1,Math.ceil(records.length/state.perPage));state.page=Math.min(state.page,maxPage);
     const keys=cols[state.type];
     $('careerHead').innerHTML='<tr><th scope="col">順位</th><th scope="col">選手</th>'+keys.map(k=>`<th scope="col" data-key="${k}" title="${k}で並べ替え">${k}${k===state.sort?' ▼':''}</th>`).join('')+'</tr>';
     const begin=(state.page-1)*state.perPage;
     const body=records.slice(begin,begin+state.perPage).map((p,i)=>{
-      const link=C.playerUrl(p,state.type);
+      const link=playerLink(p,state.type);
       return `<tr><td>${begin+i+1}</td><td><a class="career-name" href="${esc(link)}">${esc(p.選手名)}</a><span class="career-team">${esc(teamName(p.team))}</span></td>${keys.map(k=>`<td>${esc(format(p,k))}</td>`).join('')}</tr>`;
     }).join('');
     $('careerBody').innerHTML=body||`<tr><td class="career-empty" colspan="${keys.length+2}">条件に合う選手がいません。</td></tr>`;
@@ -51,7 +55,7 @@
     const top=achievements.slice(0,12);
     $('milestoneCards').innerHTML=top.map(m=>{
       const label=`${m.target.toLocaleString('ja-JP')}${m.field}`;
-      const url=C.playerUrl({選手名:m.name,team:m.team},kind);
+      const url=playerLink({選手名:m.name,team:m.team},kind);
       return `<article class="career-milestone-card"><a href="${esc(url)}">${esc(m.name)}</a><small>${esc(teamName(m.team))}</small>
         <span class="record">${esc(label)}まで</span><strong>あと${m.remaining.toLocaleString('ja-JP')}</strong>
         <div class="career-progress"><span style="width:${Math.min(100,m.ratio*100).toFixed(1)}%"></span></div>
@@ -66,7 +70,14 @@
     $('careerSort').addEventListener('change',e=>{state.sort=e.target.value;state.page=1;render();});
     $('careerSearch').addEventListener('input',e=>{state.search=e.target.value;state.page=1;render();});
     $('careerTeam').addEventListener('change',e=>{state.team=e.target.value;state.page=1;render();});
-    $('careerYear').addEventListener('change',e=>{state.year=e.target.value;state.page=1;render();});
+    $('careerYear').addEventListener('change',e=>{
+      state.year=e.target.value;
+      const url = new URL(location.href);
+      url.searchParams.set('year', state.year==='2026' ? 2026 : state.data.year);
+      history.replaceState(null,'',url);
+      state.page=1;
+      render();
+    });
     $('milestoneType').addEventListener('change',renderMilestones);
     $('milestoneTeam').addEventListener('change',renderMilestones);
     $('careerPrev').addEventListener('click',()=>{state.page--;renderRanking();});
@@ -74,9 +85,17 @@
     $('careerHead').addEventListener('click',e=>{const k=e.target.closest('th[data-key]')?.dataset.key;if(k&&sorts[state.type].includes(k)){state.sort=k;$('careerSort').value=k;state.page=1;renderRanking();}});
   }
   async function init(){hook();fillTeams();syncSort();try{
-      state.data=await C.load();
+      const selected=new URLSearchParams(location.search).get('year');
+      state.data=await C.load(selected==='2027' ? 2027 : Infinity);
+      if(selected==='2026') state.year=$('careerYear').value='2026';
       if(state.data.year===2026){$('careerYear').innerHTML='<option value="2026">2026年終了時点</option>';state.year='2026';}
       else $('careerYear').querySelector('[value="latest"]').textContent=`${state.data.year}年成績反映（最新）`;
+      if(selected==='2027' && state.data.year===2026){
+        const note=document.createElement('p');
+        note.className='small-note';
+        note.textContent='2027年分の通算成績はまだ反映されていません。以下は2026年終了時点の記録です。';
+        document.querySelector('main').prepend(note);
+      }
       render();
     }catch(err){$('milestoneCards').innerHTML=`<p class="small-note">データの取得に失敗しました：${esc(err.message)}</p>`;$('careerBody').innerHTML='<tr><td>成績を読み込めませんでした。</td></tr>';console.error(err);}
   }

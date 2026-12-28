@@ -381,6 +381,9 @@
   try {
     data = await D.loadData();
     insight = await D.loadInsightData();
+    if (window.PlayerLensSeason.year === 2027 && !data.batters.length && !data.pitchers.length) {
+      return window.PlayerLensSeason.showWaiting(document.querySelector("main"));
+    }
     batterMap = new Map(data.batters.map((row) => [matchKey(row), row]));
     pitcherMap = new Map(data.pitchers.map((row) => [matchKey(row), row]));
     recentBatterMap = new Map(insight.recentBatters.map((row) => [matchKey(row), row]));

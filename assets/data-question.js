@@ -410,6 +410,9 @@
 
   try {
     const [season, insight] = await Promise.all([D.loadData(), D.loadInsightData()]);
+    if (window.PlayerLensSeason.year === 2027 && !season.batters.length && !season.pitchers.length) {
+      return window.PlayerLensSeason.showWaiting(document.querySelector("main"));
+    }
     state.season = season;
     state.insight = insight;
     buildIndexes();

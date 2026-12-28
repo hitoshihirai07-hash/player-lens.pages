@@ -23,7 +23,7 @@
     const c=metrics[kind].map(([label,key])=>`<div class="metric"><span>${C.escapeHtml(label)}</span><strong>${C.escapeHtml(count(p[key]))}</strong></div>`).join('');
     const milestones=C.milestones(p,kind);
     const m=milestones.length?`<div class="career-personal-milestones"><h3>節目の記録まで</h3><ul>${milestones.map(s=>`<li><span>${C.escapeHtml(s.target.toLocaleString('ja-JP')+s.field)}</span><strong>あと${s.remaining.toLocaleString('ja-JP')}</strong></li>`).join('')}</ul></div>`:'';
-    return `<section class="content-card career-player-section" id="careerPlayerStats"><div class="section-heading"><div><p class="eyebrow">Career Records</p><h2>通算成績</h2></div><span class="career-asof">${year}年時点</span></div>
+    return `<section class="content-card career-player-section" id="careerPlayerStats"><div class="section-heading"><div><p class="eyebrow">Career Records</p><h2>通算成績</h2></div><span class="career-asof">${year === 2026 ? "2026年終了時点" : year + "年成績反映時点"}</span></div>
       <p class="small-note">NPB一軍公式戦のみの通算。海外・ポストシーズン・ファーム成績は含みません。</p>
       <div class="metric-grid wide-metrics">${c}</div>${m}
       <div class="career-player-links"><a class="text-link" href="./career">通算ランキングと節目の記録を見る</a></div></section>`;
@@ -44,7 +44,7 @@
       observer.observe(content,{childList:true});
     }
   }
-  C.load().then(data=>{
+  C.load(window.PlayerLensSeason.year).then(data=>{
     const rows=kind==='pitcher'?data.pitchers:data.batters;
     const p=match(rows);
     if(p?.active)afterSeasonData(p,data.year);

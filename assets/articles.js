@@ -724,6 +724,9 @@
 
   try {
     [data, insight, interleague] = await Promise.all([D.loadData(), D.loadInsightData(), D.loadInterleagueData()]);
+    if (window.PlayerLensSeason.year === 2027 && !data.batters.length && !data.pitchers.length && !interleague.batters.length && !interleague.pitchers.length) {
+      return window.PlayerLensSeason.showWaiting(document.querySelector("main"));
+    }
     batterMap = new Map(data.batters.map((row) => [D.playerKey(row), row]));
     pitcherMap = new Map(data.pitchers.map((row) => [D.playerKey(row), row]));
     recentBatterMap = new Map(insight.recentBatters.map((row) => [D.playerKey(row), row]));
