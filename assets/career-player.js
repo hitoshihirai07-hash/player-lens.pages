@@ -14,7 +14,7 @@
     let matches=rows.filter(p=>C.normalizeName(p.選手名)===name);
     if(!matches.length)return null;
     const byTeam=matches.filter(p=>(C.teams[p.team]||p.team)===targetTeam);
-    return byTeam.length===1?byTeam[0]:(matches.length===1?matches[0]:null);
+    return byTeam.length===1?byTeam[0]:(!targetTeam && matches.length===1?matches[0]:null);
   }
   const count=v=>v===''||v===undefined||v===null?'—':String(v);
   const metrics={batter:[['試合','試合'],['安打','安打'],['本塁打','本塁打'],['打率','打率'],['打点','打点'],['盗塁','盗塁'],['出塁率','出塁率'],['OPS','OPS']],

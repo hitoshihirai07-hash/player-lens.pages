@@ -28,6 +28,13 @@
     $('farmTeam').innerHTML = `<option value="all">全${entries.length}球団</option>` + entries.map(([team]) => `<option value="${escape(team)}">${escape(team)}</option>`).join('');
     $('farmTeam').value = state.team;
   }
+  function playerLink(player, kind) {
+    const person = state.directory?.find(player.team, player.name);
+    if (!person || !state.directory.match(person, player.raw)) return '';
+    const query = new URLSearchParams({type:kind === 'pitchers' ? 'pitcher' : 'batter',
+      team:person.チーム, name:person.選手名, year:state.data.year});
+    return `<a class="text-link farm-profile" href="./player?${escape(query)}">選手個人ページを見る</a>`;
+  }
   function renderRankings() {
     const kind = state.view;
     const list = state.data[kind].filter(p => (state.district === 'all' || p.district === state.district)
@@ -46,12 +53,12 @@
       const id = `farmDetail${i}`;
       const values = batter ? [p.pa, fmt(p.avg, 3), fmt(p.ops, 3), p.hr] : [p.raw.投球回, fmt(p.era, 2), fmt(p.k9, 2), p.k];
       return `<tr data-team="${escape(p.team)}"><td>${fmt(p.rank)}</td><td><button class="farm-name-button" type="button" aria-expanded="false" aria-controls="${id}">${escape(p.name)}</button></td><td>${escape(p.team)}</td><td class="farm-score">${fmt(p.score, 1)}</td>${values.map(v => `<td>${escape(fmt(v))}</td>`).join('')}</tr>`
-        + `<tr class="farm-detail-row" id="${id}" hidden><td colspan="8">${metricList(metrics(p, kind))}</td></tr>`;
+        + `<tr class="farm-detail-row" id="${id}" hidden><td colspan="8">${metricList(metrics(p, kind))}${playerLink(p, kind)}</td></tr>`;
     }).join('');
     $('farmCards').innerHTML = visible.map(p => {
       const all = metrics(p, kind);
       const primaryLabels = batter ? ['打席', '打率', 'OPS', '本塁打', '打点', '安打'] : ['登板', '投球回', '防御率', '奪三振', 'K/9', 'BB/9'];
-      return `<article class="farm-player-card" data-team="${escape(p.team)}"><div class="farm-player-top"><div><h3>${fmt(p.rank)}位 ${escape(p.name)}</h3><p>${escape(p.team)} · ${escape(p.district)}</p></div><div class="farm-player-score"><span>独自スコア</span><strong>${fmt(p.score, 1)}</strong></div></div>${metricList(all.filter(([label]) => primaryLabels.includes(label)))}<details><summary>詳細成績を開く</summary>${metricList(all.filter(([label]) => !primaryLabels.includes(label)))}</details></article>`;
+      return `<article class="farm-player-card" data-team="${escape(p.team)}"><div class="farm-player-top"><div><h3>${fmt(p.rank)}位 ${escape(p.name)}</h3><p>${escape(p.team)} · ${escape(p.district)}</p></div><div class="farm-player-score"><span>独自スコア</span><strong>${fmt(p.score, 1)}</strong></div></div>${metricList(all.filter(([label]) => primaryLabels.includes(label)))}<details><summary>詳細成績を開く</summary>${metricList(all.filter(([label]) => !primaryLabels.includes(label)))}</details>${playerLink(p, kind)}</article>`;
     }).join('');
     $('farmEmpty').hidden = list.length !== 0;
     $('farmPagination').hidden = list.length === 0;
@@ -88,12 +95,28 @@
     state.data = null;
     for (const id of ['farmDistrict', 'farmTeam', 'farmSearch']) $(id).disabled = true;
     $('farmError').hidden = true;
+    $('farmTitle').textContent = `${year}年 ファーム成績`;
+    document.title = `${year}年 ファーム成績 | Player Lens`;
+    $('farmSeasonDescription').textContent = `${year}年ファーム公式戦成績`;
+    $('farmDistrictDescription').textContent = '';
+    $('farmSourceNote').textContent = '';
+    $('farmTeam').innerHTML = '<option value="all">全球団</option>';
+    $('farmDistrict').innerHTML = '<option value="all">全地区</option>';
     $('farmStatus').textContent = `${year}年のファーム成績を読み込んでいます。`;
     render();
+    if (state.seasons.some(s => s.year === year && s.pending)) {
+      $('farmStatus').textContent = `${year}年のファームランキングは公開待ちです。`;
+      return;
+    }
     try {
       const files = ['batter_stats', 'pitcher_stats', 'standings'];
-      const rows = await Promise.all(files.map(async name => D.parseCsv(await fetchText(`./data/farm/farm_${name}_${year}.csv`))));
+      const masterPath = year === 2026 ? './data/current_player_master.csv' : `./data/${year}/current_player_master.csv`;
+      const [rows, master] = await Promise.all([
+        Promise.all(files.map(async name => D.parseCsv(await fetchText(`./data/farm/farm_${name}_${year}.csv`)))),
+        fetchText(masterPath).then(D.parseCsv).catch(() => [])
+      ]);
       if (request !== state.request) return;
+      state.directory = PlayerDirectory.create(master, year, D.normalizeTeam);
       state.data = D.buildDataset(...rows, year);
       state.district = 'all'; state.team = 'all'; state.page = 1;
       $('farmDistrict').innerHTML = '<option value="all">全地区</option>' + state.data.districts.map(d => `<option>${escape(d)}</option>`).join('');
@@ -101,8 +124,6 @@
       for (const id of ['farmYear', 'farmDistrict', 'farmTeam', 'farmSearch']) $(id).disabled = false;
       const season = state.seasons.find(s => s.year === Number(year));
       const label = season?.label || '公式戦成績';
-      $('farmTitle').textContent = `${year}年 ファーム成績`;
-      document.title = `${year}年 ファーム成績 | Player Lens`;
       $('farmSeasonDescription').textContent = `${year}年ファーム${label}`;
       $('farmDistrictDescription').textContent = `${year}年は${state.data.districts.map(d => d.replace(/地区$/, '')).join('・')}の${state.data.districts.length}地区制です。`;
       $('farmSourceNote').textContent = `データ：${year}年ファーム${label}CSV（野手成績・投手成績・地区順位）。`;
@@ -123,6 +144,10 @@
       if (!Array.isArray(config.seasons) || !config.seasons.length || config.seasons.some(s => !Number.isInteger(s.year) || s.year < 2000 || s.year > 9999)) throw new Error('年度設定を確認してください。');
       state.seasons = config.seasons.slice().sort((a, b) => b.year - a.year);
       const query = Number(new URLSearchParams(location.search).get('year'));
+      // Individual CSVs can arrive before the complete rankings are published.
+      if (query === 2027 && !state.seasons.some(s => s.year === query)) {
+        state.seasons.unshift({year:query, pending:true});
+      }
       const year = state.seasons.some(s => s.year === query) ? query : state.seasons.some(s => s.year === config.defaultYear) ? config.defaultYear : state.seasons[0].year;
       $('farmYear').innerHTML = state.seasons.map(s => `<option value="${s.year}">${s.year}年</option>`).join('');
       $('farmYear').value = String(year);

@@ -1111,7 +1111,21 @@ function renderRecentForm() {
   grid.innerHTML = batterCards + pitcherCards || '<article class="content-card"><a href="./recent-form">直近6試合の一覧を見る</a></article>';
 }
 
+function renderDirectory() {
+  const box = document.getElementById("directoryMatches");
+  if (!box) return;
+  box.hidden = !state.query.trim() || !state.directory;
+  if (box.hidden) return;
+  const list = state.directory.search(state.query).filter(p =>
+    (state.league === "all" || leagueOfTeam(p.チーム) === state.league) &&
+    (state.team === "all" || p.チーム === state.team));
+  box.innerHTML = '<h3>選手名簿から探す · ' + list.length + '人</h3>' +
+    PlayerDirectory.links(state.directory, list, playerDetailUrl, escapeHtml, true);
+}
+
 function render() {
+  renderDirectory();
+  if (state.waiting) return;
   const ranking = currentRanking();
   const rows = rowsForRanking(ranking);
   renderRankingButtons();
@@ -1169,12 +1183,23 @@ async function boot() {
       loadCsv(DATA_FILES.master, false, CORE_TIMEOUT_MS),
     ]);
 
+    state.directory = PlayerDirectory.create(masterRaw, season.year, shortTeam);
     if (season.year === 2027 && !battersRaw.length && !pitchersRaw.length) {
       setStatus("2027年・公開待ち");
+      state.waiting = true;
+      const controls = document.querySelector(".home-ranking-controls");
       season.showWaiting(document.querySelector("main"), "2027年の打者・投手成績は公開待ちです。2026年の確定成績は年度を切り替えて確認できます。");
+      if (state.directory.people.length) {
+        document.querySelector("main").prepend(controls);
+        controls.querySelector("h2").textContent = "選手名簿から探す";
+        controls.querySelector(".control-heading a").hidden = true;
+        renderTeamFilter();
+        renderDirectory();
+      }
       return;
     }
     state.indexes = buildMasterIndexes(masterRaw);
+    state.query = els.searchInput?.value || "";
     state.batters = enrichRows(battersRaw, state.indexes).map(addBatterScores);
     const normalizedPitchers = dedupeTransferredPitchers(pitchersRaw.map(normalizePitcherRow), state.indexes);
     state.pitchers = enrichRows(normalizedPitchers, state.indexes).map(addPitcherScores);

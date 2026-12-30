@@ -1,0 +1,42 @@
+/* Shared roster, search and individual season comparison */
+.directory-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr)); gap:8px; margin-top:10px }
+.directory-links > * { display:grid; align-content:center; gap:3px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--paper); overflow-wrap:anywhere; text-decoration:none }
+.directory-links a:hover, .directory-links a:focus-visible { background:var(--accent-soft); border-color:var(--accent) }
+.directory-links small { color:#526173; font-size:12px }
+.directory-links strong { font-size:15px; color:var(--accent-dark) }
+#directoryMatches { grid-column:1 / -1; flex-basis:100%; width:100%; min-width:0; margin-top:10px }
+#directoryMatches .directory-links { max-height:265px; overflow-y:auto; padding:2px }
+#directoryMatches h3, .team-players h3 { font-size:15px; margin:14px 0 4px }
+#directoryMatches h3 { color:#fff }
+#directoryMatches .directory-links > :only-child { grid-column:1 / -1 }
+.team-players { margin:14px 0 }
+.team-players summary, .level-extra summary { cursor:pointer; color:var(--accent-dark); font-weight:750; padding:6px 0 }
+.farm-profile { display:inline-flex; align-items:center; min-height:44px }
+#playerContent > .content-card { min-width:0 }
+.player-hero-card .text-link { font-size:14px; flex-shrink:0 }
+.level-summary .section-heading { align-items:center; flex-wrap:wrap; gap:8px }
+.level-summary .text-link { font-size:13px }
+.level-summary .level-note { margin:10px 0; padding:10px 12px; border-left:3px solid var(--accent); background:#f3f7f8; font-size:14px }
+.level-table { width:100%; min-width:0; table-layout:fixed; margin-top:14px; font-variant-numeric:tabular-nums }
+.level-table tr { cursor:default }
+.level-table :is(th,td) { position:static; padding:7px 14px; text-align:right; font-size:15px; white-space:normal; overflow-wrap:anywhere }
+.level-table th:first-child { text-align:left; font-size:14px }
+.level-table thead th { color:var(--accent-dark); background:var(--accent-soft); font-weight:800 }
+.level-table tbody th { background:transparent; font-weight:500 }
+.level-table tbody td { font-weight:650 }
+.level-table tbody tr:nth-child(even) { background:#f7f9fb }
+.level-summary .farm-last { margin:12px 0; font-size:14px; color:#415566 }
+.level-scores { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px }
+.level-scores > div { display:flex; align-items:center; justify-content:space-between; flex:1 1 120px; flex-wrap:wrap; gap:4px; background:#e4f4f1; border-radius:8px; padding:10px 14px; color:var(--accent-dark) }
+.level-scores > div + div { background:#edf2f7; color:#334e6c }
+.level-scores span { font-weight:700; font-size:13px }
+.level-scores strong { font-size:22px; font-variant-numeric:tabular-nums }
+.level-extra { margin-top:12px; padding-top:8px; border-top:1px solid var(--line); font-size:14px }
+@media(max-width:560px) {
+  .directory-links { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .directory-links > * { padding:8px }
+  .level-table :is(th,td) { padding:7px 8px; font-size:14px }
+  .level-scores > div { flex-direction:column; align-items:flex-start; padding:9px 12px }
+  .level-summary .section-heading h2 { font-size:20px }
+  .player-hero-card { align-items:flex-start; gap:8px }
+}

@@ -36,7 +36,6 @@
 
   function render(section, rows, month, activeTeam, activeName) {
     const target = rows.find((row) => row.month === month && row.チーム === activeTeam && M.playerNameKey(row.選手名) === M.playerNameKey(activeName))
-      || rows.find((row) => row.month === month && M.playerNameKey(row.選手名) === M.playerNameKey(activeName))
       || null;
     section.querySelector(".monthly-current-label").textContent = M.monthLabel(month, section.dataset.showYear === "true");
     section.querySelector(".monthly-selected-stats").innerHTML = statsMarkup(target);
@@ -86,7 +85,7 @@
     if (cards.length < 2 || cards[0].textContent.trim() === "データ読込中") return;
     const hero = content.querySelector(".player-hero-card");
     const mainStats = cards[1];
-    if (!hero || !mainStats || mainStats.querySelector("h2")?.textContent.trim() !== "主な成績") return;
+    if (!hero || !mainStats || mainStats.dataset.first === "false" || mainStats.querySelector("h2")?.textContent.trim() !== "主な成績") return;
     mounting = true;
     try {
       const rows = await M.load(type);

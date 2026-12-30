@@ -196,13 +196,41 @@ function ensurePlayerLensDataRuntimeFix() {
     `;
   }
 
+  function showPlayers(master) {
+    const directory = PlayerDirectory.create(master, D.year, D.shortTeam);
+    const players = directory.people.filter(p => p.チーム === team);
+    if (!players.length) return;
+    const section = document.createElement("details");
+    section.id = "teamPlayers";
+    section.className = "content-card team-players";
+    section.innerHTML = '<summary>' + D.escapeHtml(team) + 'の選手一覧　' + players.length + '件</summary>' +
+      '<p class="small-note">支配下・育成を含む年度別名簿です。移籍前の記録も残しています。</p>';
+    for (const position of ["投手","捕手","内野手","外野手","その他"]) {
+      const group = players.filter(p => position === "その他"
+        ? !["投手","捕手","内野手","外野手"].includes(p.ポジション) : p.ポジション === position);
+      if (group.length) section.insertAdjacentHTML("beforeend", "<h3>" + position + "</h3>" +
+        PlayerDirectory.links(directory, group, D.playerUrl, D.escapeHtml, false));
+    }
+    const main = document.querySelector("main");
+    const overview = main.querySelector(".team-overview");
+    if (overview) overview.after(section);
+    else main.prepend(section);
+    if (location.hash === "#teamPlayers") {
+      section.open = true;
+      section.scrollIntoView();
+    }
+  }
+
   ensureStarterBatteryLink();
 
   try {
     const [data, insight, fieldingRows, interleague] = await Promise.all([D.loadData(), D.loadInsightData(), D.loadFieldingData(), D.loadInterleagueData()]);
     if (D.year === 2027 && !data.batters.length && !data.pitchers.length) {
-      return window.PlayerLensSeason.showWaiting(document.querySelector("main"));
+      window.PlayerLensSeason.showWaiting(document.querySelector("main"));
+      showPlayers(data.master);
+      return;
     }
+    showPlayers(data.master);
     const batters = data.batters.filter((row) => row["チーム"] === team);
     const pitchers = data.pitchers.filter((row) => row["チーム"] === team);
     const fielding = fieldingRows.filter((row) => row["チーム"] === team);

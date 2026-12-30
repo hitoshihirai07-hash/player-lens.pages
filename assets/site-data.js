@@ -940,7 +940,7 @@
     const normalizedPitchers = dedupeTransferredPitchers(pitchersRaw.map(normalizePitcherRow), indexes);
     const pitchers = mergePitcherSplits(enrichRows(normalizedPitchers, indexes), pitcherSplitsRaw).map(addPitcherScores);
     addQualificationFlags(batters, pitchers);
-    return { batters, pitchers, teams: Object.keys(TEAM_TO_FULL) };
+    return { batters, pitchers, master: masterRaw, teams: Object.keys(TEAM_TO_FULL) };
   }
 
   async function loadInsightData() {
@@ -1276,6 +1276,7 @@
     TEAM_TO_FULL,
     TEAM_ALIASES,
     TEAM_SLUGS,
+    ageFromBirthdate,
     buildTeamTotals,
     currentScorelessStreak,
     escapeHtml,
