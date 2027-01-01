@@ -8,7 +8,7 @@
     "", "index", "articles", "award-race", "batter-streaks", "central-league-watch", "data-question",
     "defense", "insights", "interleague", "interleague-watch", "monthly-stats", "opponent-watch",
     "outfield-ranking", "pacific-league-watch", "pennant-race", "pitcher-usage", "player", "position-ranking",
-    "qualified-players", "recent-form", "rookie-watch", "roster", "standings", "starter-battery",
+    "qualified-players", "recent-form", "rookie-watch", "roster", "rotation", "standings", "starter-battery",
     "starting-lineup", "steals", "team", "teams", "updates"
   ]);
   function route(url) {

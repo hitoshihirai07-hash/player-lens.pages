@@ -1,0 +1,227 @@
+.rot {
+  --edge: max(16px, (100% - 1120px) / 2);
+  --sub: #506174;
+  font-variant-numeric: tabular-nums;
+}
+.rot-header, .rot-tools, .rot-team, .rot-month, .rot-key, .rot-match, .rot #info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rot-header { padding: 16px var(--edge); background: white; }
+.rot-header h1 {
+  margin: 0 0 0 8px;
+  border-left: 1px solid var(--line-strong);
+  padding-left: 18px;
+  font-size: 21px;
+  letter-spacing: .02em;
+}
+.rot-header > span { padding: 2px 9px; border-radius: 5px; background: var(--accent-soft); color: var(--accent-dark); font-weight: 800; font-size: 13px; }
+.rot .site-nav, .rot .season-strip { padding: 6px var(--edge); }
+.rot .site-nav { gap: 4px; }
+.rot-main { max-width: 1120px; width: calc(100% - 32px); margin: 22px auto 40px; }
+.rot-tools { justify-content: space-between; display: grid; grid-template-columns: 1fr auto 1fr; }
+.rot-team { font-weight: 700; color: var(--sub); font-size: 14px; }
+.rot-main :is(select,button) {
+  color: var(--ink);
+  background: white;
+  cursor: pointer;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 0 12px;
+  height: 44px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.rot-main :is(select,button,a):focus-visible { outline: 3px solid #00796b; outline-offset: -3px; }
+.rot-main button:disabled { opacity: .45; cursor: default; }
+.rot-team select { min-width: 156px; }
+.rot-month button { font-size: 26px; width: 44px; color: var(--accent-dark); line-height: 1; }
+.rot-month select { font-weight: 800; font-size: 22px; text-align: center; min-width: 102px; }
+.rot-main button:enabled:hover { background: var(--accent-soft); }
+.rot #count { margin: 0; text-align: right; font-size: 14px; color: var(--sub); font-weight: 700; }
+.rot #info { min-height: 46px; padding: 6px 0; font-size: 13px; color: var(--sub); flex-wrap: wrap; gap: 4px 12px; }
+.rot #info.chosen { color: var(--ink); }
+.rot #info a { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; font-size: 15px; }
+.rot #info.empty { margin-top: 18px; min-height: 180px; justify-content: center; background: white; border: 1px solid var(--line); border-radius: 12px; font-size: 16px; }
+.rot #calendar[hidden] ~ .rot-key, .rot #calendar[hidden] ~ .rot-note { display: none; }
+.rot #calendar { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.rot-grid { min-width: 0; table-layout: fixed; }
+.rot-grid tr, .rot-grid tr:hover { background: white; cursor: default; }
+.rot-grid th, .rot-grid td { text-align: left; padding: 0; white-space: normal; vertical-align: top; color: var(--sub); }
+.rot-grid th { position: static; background: #23454a; color: white; padding: 7px; text-align: center; font-size: 14px; }
+.rot-grid td + td { border-left: 1px solid var(--line); }
+.rot-grid tr:last-child td { border-bottom: none; }
+.rot-grid td { height: 109px; }
+.rot-grid td:nth-last-child(2) { background: #f4f8ff; color: #255899; }
+.rot-grid td:last-child { background: #fff6f4; color: #b43d31; }
+.rot-grid td.outside { background: #f0f3f6; }
+.rot-day { display: block; margin: 5px 10px 0; font-weight: 750; font-size: 13px; }
+.rot-dash { display: block; margin: 12px 10px; color: #a3b1bd; }
+.rot-grid .narrow { display: none; }
+.rot-grid button.rot-game {
+  display: block;
+  width: calc(100% - 8px);
+  margin: 0 4px 4px;
+  border: none;
+  padding: 2px 6px 6px;
+  text-align: left;
+  font-size: 15px;
+  height: auto;
+  line-height: 1.4;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+.rot-grid .rot-game.same { background: #dcf3eb; box-shadow: inset 3px 0 var(--accent); }
+.rot-grid .rot-game[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
+.rot-pitcher { font-weight: 800; }
+.rot-match { gap: 5px; font-size: 12px; color: #374758; margin: 5px 0 2px; font-weight: 650; }
+.rot :is(.home,.away) { display: inline-block; min-width: 19px; text-align: center; border-radius: 4px; font-size: 11px; line-height: 17px; }
+.rot .home { background: #d8f1eb; color: #006157; }
+.rot .away { background: #e5ebf4; color: #425675; }
+.rot-stadium { display: block; font-size: 12px; color: var(--sub); font-weight: 500; }
+.rot-key, .rot-note { color: var(--sub); font-size: 13px; margin: 14px 0 0; gap: 18px; }
+.rot-note { margin-top: 6px; }
+@media (max-width: 950px) {
+  .rot-main { margin-top: 14px; }
+  .rot-grid button.rot-game { font-size: 13px; padding-inline: 3px; }
+  .rot-day { margin-left: 7px; }
+  .rot #count { font-size: 12px; }
+}
+@media (max-width: 760px) {
+  .rot { --edge: 10px; }
+  .rot-header { gap: 6px; padding-block: 11px; }
+  .rot-header h1 { margin: 0; padding-left: 7px; font-size: clamp(14px,4.3vw,18px); }
+  .rot-header .brand-mini { font-size: 13px; gap: 4px; }
+  .rot-header img { width: 24px; height: 24px; }
+  .rot-header > span { font-size: 11px; padding: 2px 5px; }
+  .rot .site-nav { padding-block: 3px; }
+  .rot .season-strip { padding-block: 4px; font-size: 13px; }
+  .rot-main { width: calc(100% - 12px); }
+  .rot-tools { grid-template-columns: auto auto; gap: 5px; margin: 0 3px; }
+  .rot-team { gap: 4px; font-size: 12px; }
+  .rot-team select { min-width: 0; width: clamp(100px,31vw,155px); padding: 0 2px; font-size: 14px; }
+  .rot-month { gap: 3px; }
+  .rot-month button { width: 36px; padding: 0; }
+  .rot-month select { min-width: 0; padding-inline: 2px; font-size: 17px; width: 70px; }
+  .rot #count { grid-column: span 2; text-align: left; }
+  .rot #info { font-size: 12px; padding: 5px 4px; gap: 0 6px; line-height: 1.5; min-height: 52px; }
+  .rot #info.chosen { position: sticky; top: 0; z-index: 2; background: #eef8f5; }
+  .rot #info.chosen span { flex-basis: 100%; }
+  .rot-grid .wide { display: none; }
+  .rot-grid .narrow { display: inline; }
+  .rot-grid td { height: 79px; }
+  .rot-grid th { padding: 5px 0; font-size: 12px; }
+  .rot-day { margin: 3px 5px 0; font-size: 11px; }
+  .rot-grid button.rot-game { margin: 0 1px 2px; width: calc(100% - 2px); text-align: center; font-size: clamp(11px,3.1vw,14px); padding: 2px 0; min-height: 49px; border-radius: 4px; }
+  .rot-match { justify-content: center; gap: 2px; font-size: 11px; }
+  .rot-match :is(.home,.away) { min-width: 15px; line-height: 15px; font-size: 10px; }
+  .rot-key, .rot-note { font-size: 11px; margin-inline: 3px; gap: 10px; }
+}
+
+.rot #coverage { color: var(--sub); font-size: 13px; margin-top: 8px; }
+.rot #coverage:empty { display:none; }
+.rot #coverage button { margin-left: 8px; font-size: 13px; height: 36px; }
+.rot .total { display:block; }
+.rot .total + .total { color: #116a61; }
+.rot-grid { width:100%; }
+.rot-grid #level { width: 44px; padding-inline:0; }
+.rot-grid #level[hidden] { display:none; }
+.rot-grid thead th:nth-last-child(2) { background:#305e8c; }
+.rot-grid thead th:last-child { background:#9a4844; }
+.rot-grid.paired .tier { vertical-align:middle; padding:0; font-size:13px; }
+.rot-grid.paired .major .tier { background:#e3ebf5; color:#244d77; }
+.rot-grid.paired .farm .tier { background:#daefe9; color:#075d54; }
+.rot-grid.paired td { height: 96px; }
+.rot-grid.paired .major td { border-bottom:1px dashed #c8d7da; }
+.rot-grid.paired .farm td { height:78px; padding-top:5px; }
+.rot-grid.paired .farm:not(:last-child) > * { border-bottom:2px solid #c6d2dc; }
+.rot-grid.paired .farm td:not(.outside) { background:#f3faf8; }
+.rot-grid.paired .farm .rot-pitcher { color:#075d54; }
+.rot-grid.paired .farm td:nth-child(7):not(.outside) { background:#ecf5f8; }
+.rot-grid.paired .farm td:nth-child(8):not(.outside) { background:#faf6f2; }
+@media (max-width:760px) {
+  .rot-grid #level { width: 23px; font-size: 10px; }
+  .rot-grid.paired .tier { font-size:10px; letter-spacing:-.03em; }
+  .rot-grid.paired td { height: 72px; }
+  .rot-grid.paired .farm td { height: 56px; padding-top: 3px; }
+  .rot .total { display:inline-block; font-size:clamp(10px,3.1vw,13px); }
+  .rot .total + .total { margin-left:10px; }
+  .rot #coverage { font-size:12px; margin-left:3px; }
+  .rot .rot-key { flex-wrap:wrap; }
+  .rot-dash { text-align:center; margin-inline:0; }
+}
+
+.rot #history-tools:not([hidden]) {
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  color:var(--sub); font-size:14px; font-weight:700; margin:12px 0 4px;
+}
+.rot #focus-pitcher { width:156px; height:38px; font-size:14px; }
+.rot #scope { font-size:13px; font-weight:500; }
+.rot .rot-interval {
+  display:block; color:#175d59; font-size:12px; font-weight:700; line-height:1.5;
+  font-variant-numeric:tabular-nums; margin-top:2px;
+}
+.rot .rot-interval.unknown { color:#76501d; }
+.rot #info.chosen {
+  display:grid; grid-template-columns:1fr 1fr; border:1px solid #b6d8cd;
+  background:#f2fbf7; padding:10px 14px; margin:10px 0; border-radius:10px;
+  position:sticky; top:0; z-index:3; box-shadow:0 3px 8px #173f4010;
+}
+.rot .rest-heading { grid-column:1/-1; display:flex; align-items:center; flex-wrap:wrap; gap:3px 12px; }
+.rot .rest-line { display:grid; grid-template-columns:7em 7em 1fr; align-items:center; color:var(--sub); }
+.rot .rest-line b { font-size:14px; color:#075d54; }
+.rot .rot-match { margin-top:2px; }
+@media (max-width:760px) {
+  .rot #history-tools:not([hidden]) { margin:8px 3px 0; gap:4px; font-size:12px; }
+  .rot #focus-pitcher { width:clamp(100px,31vw,155px); font-size:13px; padding-inline:2px; height:36px; }
+  .rot #scope { font-size:clamp(10px,2.9vw,12px); margin-left:auto; }
+  .rot .rot-interval { font-size:clamp(10px,2.7vw,12px); line-height:1.25; margin-top:3px; text-wrap:balance; }
+  .rot-grid .rot-interval { word-break:normal; overflow-wrap:anywhere; }
+  .rot #info.chosen { grid-template-columns:1fr; padding:6px 8px; margin:6px 0; gap:3px; }
+  .rot .rest-heading { gap:0 8px; }
+  .rot .rest-line { grid-template-columns:6.4em 6.5em 1fr; font-size:clamp(11px,3.1vw,13px); }
+  .rot .rest-line b { font-size:inherit; }
+  .rot-grid button.rot-game { padding-block:4px; }
+}
+.rot-grid button.rot-game { scroll-margin-top: 120px; }
+@media (max-width:445px) {
+  .rot .rot-interval { text-wrap:initial; letter-spacing:-.04em; }
+  .rot .rest-plus { display:block; }
+}
+.rot .rot-time { display:block; font-size:13px; margin-top:4px; }
+.rot .scheduled .rot-match { font-weight:800; font-size:15px; margin:3px 0; }
+.rot .forecast-tag,.rot .stop-tag { display:inline-block; font-size:12px; color:#79521b; background:#fff1cc; padding:1px 4px; border-radius:4px; }
+.rot .stop-tag { background:#ffe8e3; color:#9e3022; }
+.rot .forecast-source { grid-column:1/-1; font-size:12px; color:var(--sub); }
+.rot #info .forecast-source a { font-size:12px; }
+.rot .announced .rot-pitcher { display:block; margin-top:4px; }
+@media (max-width:760px) {
+  .rot .scheduled .rot-match { font-size:12px; }
+  .rot .forecast-tag,.rot .stop-tag,.rot .rot-time { font-size:clamp(10px,2.8vw,12px); padding:1px 0; letter-spacing:-.04em; }
+  .rot .scheduled .rot-time { overflow-wrap:normal; }
+}
+.rot .rot-grid td.preseason { background:#f1f4f7; color:#697786; }
+.rot .preseason .rot-day { font-weight:500; }
+.rot #coverage a { margin-left:10px; font-weight:700; text-decoration:underline; }
+.rot .forecast-result {
+  grid-column:1/-1; display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px;
+  padding-top:6px; border-top:1px solid #cde4dc; font-size:13px;
+}
+.rot .forecast-result small { color:var(--sub); font-size:12px; }
+.rot .forecast-result .correction { flex-basis:100%; }
+.rot .comparison-tag {
+  display:inline-block; padding:1px 5px; border-radius:4px; font-size:12px;
+  line-height:1.5; font-weight:700; color:#075d54; background:#d4eee8;
+}
+.rot .comparison-tag[data-status="変更"] { color:#8b301e; background:#ffdfd4; }
+.rot .comparison-tag[data-status="要確認"] { color:#704708; background:#ffe8aa; }
+.rot .comparison-tag[data-status="予告訂正"] { color:#2f5181; background:#e0ebfc; }
+.rot .rot-game .comparison-tag { margin-top:3px; }
+.rot #info .forecast-result a { font-size:12px; }
+@media(max-width:760px) {
+  .rot .forecast-result { font-size:12px; gap:3px 6px; }
+  .rot #info.chosen .forecast-result span { flex-basis:auto; }
+  .rot .rot-game .comparison-tag { font-size:10px; padding-inline:1px; letter-spacing:-.04em; }
+  .rot .rot-game { scroll-margin-top:180px; }
+}
