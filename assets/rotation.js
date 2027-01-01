@@ -1,7 +1,9 @@
 (async function () {
   "use strict";
   const D = window.PlayerLensData, season = window.PlayerLensSeason, rotation = window.PlayerLensRotation;
-  const year = season.year, teams = Object.keys(D.TEAM_TO_FULL);
+  const year = season.year, F = window.FarmBattery;
+  const majorTeams = Object.keys(D.TEAM_TO_FULL);
+  const teams = [...majorTeams,...F.teams.filter(F.independent)];
   const params = new URLSearchParams(location.search);
   const $ = id => document.getElementById(id);
   const club = $("club"), month = $("month"), info = $("info"), weeks = $("weeks");
@@ -24,8 +26,8 @@
   async function load(file, normalize) {
     try {
       const rows = await season.read("./data/"+file+".csv", D.parseCsv);
-      const list = normalize(rows, year, teams, D.shortTeam);
-      if (year === 2026 && list.length !== (file === "farm_pitching_games" ? 124 : 1716))
+      const list = normalize(rows, year, majorTeams, D.shortTeam);
+      if (year === 2026 && list.length !== (1716))
         throw new Error("2026年の先発記録が不足しています");
       return {list,rows};
     } catch {
@@ -40,7 +42,7 @@
   }) : [];
   const [major, farm, daily, roster, seed, updates, archive] = await Promise.all([
     load("starter_game_results",rotation.games),
-    load("farm_pitching_games",rotation.farmGames),
+    F.load(year),
     readHistory("pitcher_daily_results"), readHistory("current_player_master"),
     fixtureFile("rotation_schedule"),fixtureFile("rotation_updates"),
     planned ? [] : readHistory("rotation_forecasts")
@@ -54,7 +56,7 @@
   const {results} = window.PlayerLensHistory.build({
     records:played, forecasts, incomplete, year, daily, roster, farm:farm.rows, shortTeam:D.shortTeam,
     missingMajor:!major.list.length || !daily.length || !roster.length,
-    missingFarm:!farm.list.length || (year===2026 && farm.rows.length!==532)
+    allFarm:true, missingFarm:farm.failed || farm.missingLog
   });
   month.value = rotation.initialMonth(year, params.get("month"), played.filter(g => g.team === club.value));
   if (planned) {
@@ -168,6 +170,11 @@
     const heading=element("div","rest-heading");
     heading.append(element("strong","",label), link, element("span","",
       "対 " + game.opponent + "・" + (game.stadium || "球場未定") + "（" + (game.venue || "区分未取得") + "）"));
+    if (game.catcher) {
+      const catcher=element("a","","捕手 "+game.catcher+" ↗");
+      catcher.href=D.playerUrl({"チーム":game.team,"選手名":game.catcher},"batter");
+      heading.append(catcher);
+    }
     info.replaceChildren(heading,detail("前回登板",rest.last,game),
       detail("前回"+game.level+"先発",rest.start,game));
     if(!game.state && (game.level==="1軍" || comparisons.has(game))) info.append(comparisonInfo(game));
@@ -250,9 +257,9 @@
     const games = all.filter(g => g.month === +month.value);
     const label = year + "年" + month.value + "月 " + club.value;
     document.title = label + "の先発ローテーション | Player Lens";
-    const giants = club.value === "巨人";
-    const levels = giants ? ["1軍","2軍"] : ["1軍"];
-    const paired = giants && levels.every(l=>all.some(g=>g.level===l));
+    const farmOnly = F.independent(club.value);
+    const levels = farmOnly ? ["2軍"] : ["1軍","2軍"];
+    const paired = !farmOnly && levels.every(l=>all.some(g=>g.level===l));
     const grid = weeks.parentElement;
     grid.setAttribute("aria-label", label + " 先発カレンダー");
     grid.classList.toggle("paired",paired);
@@ -261,25 +268,25 @@
     $("calendar").hidden = !all.length;
     $("count").replaceChildren();
     $("history-tools").hidden = !all.some(g=>g.pitcher);
-    $("scope").textContent = "登板間隔　"+(giants?"1・2軍通算":"1軍のみ")+"（救援含む）";
+    $("scope").textContent = "登板間隔　"+(farmOnly?"2軍のみ":"1・2軍通算")+"（救援含む）";
     const notices = [];
     let retryNeeded = failed;
-    if(!planned && !archive.length) {
+    if(!planned && !farmOnly && !archive.length) {
       notices.push("保存済みの予告を読み込めませんでした");
       retryNeeded=true;
     }
-    if(planned && +month.value<=3) notices.push("1軍は3月26日開幕");
-    if(planned && !seed.length) notices.push("1軍の日程未取得");
+    if(planned && !farmOnly && +month.value<=3) notices.push("1軍は3月26日開幕");
+    if(planned && !farmOnly && !seed.length) notices.push("1軍の日程未取得");
     if(planned && failed) notices.push("日程または予告の更新情報を取得できませんでした");
     for (const level of levels) {
       const total = all.filter(g=>g.level===level).length;
       if (!total) {
         if (planned) {
-          if(level==="2軍") notices.push("巨人2軍は日程未取得");
+          if(level==="2軍") notices.push("2軍は日程未取得");
           continue;
         }
         const failed = (level === "1軍" ? major : farm).failed;
-        notices.push(level + (failed ? "の読み込みに失敗しました" : "の実績は未取得です"));
+        notices.push(level + (failed ? "の実績は未取得です（読み込み失敗）" : "の実績は未取得です"));
         retryNeeded ||= failed;
         continue;
       }
@@ -288,11 +295,14 @@
       const line = element("span", "total", level+"　月間 "+n+"試合 / "+(planned?"日程掲載 ":"年間 ")+all.filter(counted).length+"試合");
       $("count").append(line);
     }
-    if (major.list.length && (!daily.length || !roster.length)) {
+    if (!farmOnly && major.list.length && (!daily.length || !roster.length)) {
       notices.push("一部の登板履歴を取得できませんでした");
       retryNeeded=true;
     }
-    if (!giants) notices.push("2軍未収録（巨人のみ収録）");
+    if (farm.missingLog && farm.list.length) {
+      notices.push("2軍の全登板は未取得です。前回登板からの間隔は履歴不足です。");
+      retryNeeded=true;
+    }
     const coverage = $("coverage");
     coverage.textContent = notices.join("　");
     const monthSource = games.find(g=>g.scheduleSource?.includes("/games/"+year+"/schedule_"));

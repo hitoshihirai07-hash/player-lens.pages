@@ -5,6 +5,39 @@
   const name = params.get("name") || "";
   const team = params.get("team") || "";
   const type = params.get("type") || "batter";
+  const F=window.FarmBattery;
+  const escFarm=D.escapeHtml;
+  function farmCard(source,person,batter,directory) {
+    const club=person.チーム, who=person.選手名;
+    const same=n=>directory ? directory.find(club,n)===person : F.nameKey(n)===F.nameKey(who);
+    const starts=source.games.filter(r=>r.球団===club && same(batter?r.先発捕手名:r.先発投手名));
+    if(batter && !starts.length && person.ポジション!=='捕手') return '';
+    const events=batter ? starts : source.rows.filter(r=>r.球団===club && same(r.投手名));
+    const label=batter?"2軍の先発マスク":"2軍の登板と先発バッテリー";
+    const frame=html=>'<section class="content-card farm-records"><p class="eyebrow">Farm League</p><h2>'+label+'</h2>'+html+'</section>';
+    if (source.failed) return frame('<p>2軍の先発記録は未取得です。</p>');
+    const missing=!batter && source.missingLog;
+    const summary=batter ? '先発マスク '+starts.length+'試合' :
+      '先発 '+starts.length+'試合　'+(missing?'救援・全登板は未取得':'救援 '+(events.length-starts.length)+'試合　全'+events.length+'登板');
+    const groups=F.summarize(starts).batteries.sort((a,b)=>b.先発回数-a.先発回数);
+    const partner=n=>{
+      const href=D.playerUrl({チーム:club,選手名:n},batter?'pitcher':'batter');
+      return '<a href="'+escFarm(href)+'">'+escFarm(n)+'</a>';
+    };
+    const link=season.withYear('./starter-battery?'+new URLSearchParams({level:'farm',team:club,view:'games',search:starts.length?(batter?starts[0].先発捕手名:starts[0].先発投手名):who}));
+    const pairs=groups.length?'<ul class="farm-pairs">'+groups.map(r=>
+      '<li>'+partner(batter?r.先発投手名:r.先発捕手名)+'<b>'+r.先発回数+'試合</b></li>').join('')+'</ul>'+
+      '<a class="text-link" href="'+escFarm(link)+'">2軍の先発試合を見る</a>':'';
+    const log=missing?starts:events;
+    const history=log.length?'<details><summary>'+(batter?'先発マスク':missing?'先発':'登板')+'履歴（'+log.length+'試合）</summary>'+
+      '<ol>'+log.sort((a,b)=>b.試合日.localeCompare(a.試合日)).map(r=>{
+        const date=+r.試合日.slice(5,7)+'/'+Number(r.試合日.slice(8));
+        const url='https://npb.jp/scores_farm/'+r.公式試合ID+'/';
+        return '<li><a target="_blank" rel="noopener" title="NPB公式記録" href="'+escFarm(url)+'">'+date+'</a><span>対 '+escFarm(r.相手球団)+'</span><b>'+
+          (batter?escFarm(r.先発投手名):r.役割||'先発')+'</b></li>';
+      }).join('')+'</ol></details>':'';
+    return frame('<p class="farm-totals">'+summary+'</p>'+pairs+history);
+  }
   let activeTeam = team;
   let activeName = name;
   const title = document.getElementById("playerTitle");
@@ -250,7 +283,7 @@
     return `
       <section class="content-card player-starter-section">
         <div class="section-heading">
-          <div><p class="eyebrow">Starter Battery</p><h2>先発バッテリー成績</h2></div>
+          <div><p class="eyebrow">Starter Battery</p><h2>1軍の先発バッテリー成績</h2></div>
           <a rel="nofollow" href="${D.escapeHtml(starterDetailUrl(activeTeam, activeName))}">全履歴を見る</a>
         </div>
         <p class="small-note">先発登板時に組んだ捕手別の成績です。防御率やQS率は、その組み合わせで先発した試合を集計しています。</p>
@@ -314,7 +347,7 @@
     return `
       <section class="content-card player-starter-section">
         <div class="section-heading">
-          <div><p class="eyebrow">Starting Catcher</p><h2>先発マスク成績</h2></div>
+          <div><p class="eyebrow">Starting Catcher</p><h2>1軍の先発マスク成績</h2></div>
           <a rel="nofollow" href="${D.escapeHtml(starterDetailUrl(activeTeam, activeName))}">全履歴を見る</a>
         </div>
         <p class="small-note">先発捕手として組んだ投手別の成績です。途中出場や途中交代後の投手成績は含みません。</p>
@@ -472,13 +505,28 @@
 
   try {
     const isBatter = type !== "pitcher";
+    if(F.independent(team)) {
+      const source=await F.load(season.year,!isBatter);
+      const found=(isBatter?source.games:source.rows).some(r=>r.球団===team &&
+        F.nameKey(isBatter?r.先発捕手名:r.投手名)===F.nameKey(name));
+      if(!found && !(!isBatter && source.games.some(r=>r.球団===team && F.nameKey(r.先発投手名)===F.nameKey(name)))) {
+        title.textContent=season.year+"年 2軍選手記録";
+        lead.textContent=team;
+        return season.showWaiting(content,source.failed || source.missingLog ? "2軍の記録は未取得です。" : "該当する記録はありません。");
+      }
+      title.textContent=name+" "+season.year+"年成績";
+      document.title=title.textContent+" | Player Lens";
+      lead.textContent=team+" / "+(isBatter?"捕手":"投手")+" / ファーム";
+      content.innerHTML=farmCard(source,{チーム:team,選手名:name},isBatter);
+      return;
+    }
     const stats = window.PlayerSeasonStats;
     const fallback = async () => ({
       master: await season.read("./data/current_player_master.csv", D.parseCsv),
       pitchers: [], batters: [], failed: true
     });
-    const [data, farmSource, rosterRows] = await Promise.all([
-      D.loadData().catch(fallback), stats.loadFarm(isBatter), D.loadRosterData().catch(() => [])
+    const [data, farmSource, rosterRows, gamesSource] = await Promise.all([
+      D.loadData().catch(fallback), stats.loadFarm(isBatter), D.loadRosterData().catch(() => []), F.load(season.year,!isBatter)
     ]);
     const directory = PlayerDirectory.create(data.master, season.year, D.shortTeam);
     const person = directory.find(team, name);
@@ -490,6 +538,8 @@
         ? "この年度・球団の名簿で選手を特定できませんでした。"
         : season.year + "年の選手名簿は公開待ちです。");
     }
+    // A registered infielder can start behind the plate.
+    const farmSection=farmCard(gamesSource,person,isBatter,directory);
     const first = stats.firstState(isBatter ? data.batters : data.pitchers, directory, person, isBatter, data.failed);
     const second = stats.farmState(farmSource, directory, person, isBatter);
     const row = first.row || person;
@@ -515,7 +565,7 @@
       return `${hero}<section class="content-card level-summary" data-first="${Boolean(first.row)}">
         <div class="section-heading"><h2>主な成績</h2>${farmLink}</div>
         ${row.移籍選手 === "TRUE" ? '<p class="notice">一軍の投手成績は移籍前を含むシーズン通算です。</p>' : ""}
-        ${stats.summary(first, second, isBatter)}${extra}</section>`;
+        ${stats.summary(first, second, isBatter)}${extra}</section>${farmSection}`;
     }
     if (!first.row) {
       content.innerHTML = primary() + (rosterRow ? registrationMarkup(rosterRow) : "");

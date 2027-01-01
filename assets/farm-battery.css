@@ -1,0 +1,28 @@
+.farm-switch {
+  display:flex; width:fit-content; background:white; padding:4px; margin-bottom:16px;
+  border:1px solid var(--line); border-radius:12px;
+}
+.farm-switch a {
+  color:var(--muted); font-weight:700; text-decoration:none;
+  padding:10px 30px; border-radius:8px;
+}
+.farm-switch a[aria-current] { background:var(--accent-dark); color:white; }
+.farm-switch a:hover:not([aria-current]) { background:var(--accent-soft); }
+.farm-records { min-width:0; margin-bottom:16px; }
+.farm-records h2 { font-size:clamp(17px,2vw,22px); margin:0; }
+.farm-records .farm-totals {
+  background:var(--accent-soft); color:var(--accent-dark); border-radius:8px;
+  padding:12px; margin:14px 0; font-weight:700; line-height:1.8; font-variant-numeric:tabular-nums;
+}
+.farm-pairs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:8px 22px; }
+.farm-records :is(ul,ol) { padding:0; list-style:none; margin:0 0 14px; }
+.farm-records li { display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:9px 2px; font-size:14px; border-bottom:1px solid var(--line); }
+.farm-records li a { color:var(--accent-dark); font-weight:700; text-underline-offset:3px; }
+.farm-records summary { margin-top:14px; padding:10px 0; font-weight:700; cursor:pointer; }
+.farm-records ol li { display:grid; grid-template-columns:48px 1fr 1fr; }
+.farm-records ol b { text-align:right; }
+@media (min-width: 801px) {
+  .starter-data-table.farm-table {min-width:700px;}
+  .starter-games-table.farm-table {min-width:920px;}
+}

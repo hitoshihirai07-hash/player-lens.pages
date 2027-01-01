@@ -1,6 +1,9 @@
 (async function () {
   const Data = window.PlayerLensData;
-  const TEAM_ORDER = ["巨人", "阪神", "DeNA", "広島", "ヤクルト", "中日", "オリックス", "ソフトバンク", "ロッテ", "楽天", "西武", "日本ハム"];
+  const season=window.PlayerLensSeason, F=window.FarmBattery;
+  const farm=new URLSearchParams(location.search).get('level')==='farm';
+  document.getElementById(farm?'farmTab':'majorTab').setAttribute('aria-current','page');
+  const TEAM_ORDER = farm ? F.teams : ["巨人", "阪神", "DeNA", "広島", "ヤクルト", "中日", "オリックス", "ソフトバンク", "ロッテ", "楽天", "西武", "日本ハム"];
   const PAGE_SIZE = 50;
 
   const refs = {
@@ -73,6 +76,33 @@
     },
   };
 
+  if(farm) {
+    state.view="batteries";
+    viewConfig.games.title="2軍の先発バッテリー履歴";
+    document.querySelector(".starter-battery-intro h2").textContent="2軍の先発バッテリー";
+    document.querySelector(".starter-battery-intro p:not(.eyebrow)").textContent="交流戦と成立したコールドを含みます。勝敗とスコアは試合全体のチーム記録です。試合履歴は両軍を1行ずつ表示します。";
+    document.querySelector(".starter-filters label span").textContent="地区";
+    refs.league.replaceChildren(new Option("全地区","all"),...Object.keys(F.divisions).map(d=>new Option(d,d)));
+    for(const v of Object.values(viewConfig)) v.sortOptions=v.sortOptions.filter(([key])=>/^(starts|date)-/.test(key));
+  }
+
+  function farmTable(rows) {
+    const games=state.view==="games", pairs=state.view==="batteries";
+    const headings=games?["試合日","先発バッテリー","球団","相手","球場","H/V","スコア","チーム結果","試合状態"]:
+      [pairs?"先発バッテリー":"先発投手","球団",pairs?"先発回数":"先発数",...(pairs?[]:["捕手数"]),"チーム勝敗","初回","最終日"];
+    refs.head.innerHTML='<tr>'+headings.map(h=>'<th>'+h+'</th>').join('')+'</tr>';
+    refs.body.innerHTML=rows.map(r=>{
+      const link=teamLink(r.球団);
+      const cells=games?[
+        '<a href="https://npb.jp/scores_farm/'+encodeURI(r.公式試合ID)+'/" target="_blank" rel="noopener">'+formatDate(r.試合日)+'</a>',
+        batteryNames(r),link,teamLink(r.相手球団),escapeHtml(r.球場),r["ホーム／ビジター"]==="ホーム"?"H":"V",
+        r.自チーム得点+"－"+r.相手得点,resultBadge(r.チーム結果),r.試合状態
+      ]:[pairs?batteryNames(r):playerLink(r.球団,r.先発投手名,"pitcher"),link,r.先発回数,
+        ...(pairs?[]:[r.partners.size+"人"]),teamRecord(r),formatDate(r.初回),formatDate(r.最新登板日)];
+      return '<tr>'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+    }).join('');
+  }
+
   function escapeHtml(value) {
     return Data.escapeHtml(value);
   }
@@ -111,6 +141,7 @@
   }
 
   function teamLink(team) {
+    if(farm) return '<a href="'+escapeHtml(season.withYear("./rotation?team="+encodeURIComponent(team)))+'">'+escapeHtml(team)+'</a>';
     return `<a href="${escapeHtml(Data.teamUrl(team))}">${escapeHtml(team)}</a>`;
   }
 
@@ -147,7 +178,7 @@
   function renderSummary() {
     const cards = [
       ["終了済み試合", `${uniqueGameCount(state.data.games).toLocaleString("ja-JP")}試合`],
-      ["先発投手", `${state.data.pitchers.length.toLocaleString("ja-JP")}人`],
+      [farm?"先発投手（球団別延べ）":"先発投手", `${state.data.pitchers.length.toLocaleString("ja-JP")}人`],
       ["先発バッテリー", `${state.data.batteries.length.toLocaleString("ja-JP")}組`],
       ["最新試合日", formatDate(latestDate(state.data.games, "試合日"))],
     ];
@@ -156,12 +187,13 @@
 
   function leagueTeams() {
     const league = refs.league.value;
+    if (farm) return F.divisions[league] || TEAM_ORDER;
     return TEAM_ORDER.filter((team) => league === "all" || Data.leagueOfTeam(team) === league);
   }
 
   function populateTeamOptions(keepValue = true) {
     const current = keepValue ? refs.team.value : "all";
-    const options = ['<option value="all">全12球団</option>'].concat(
+    const options = ['<option value="all">'+(farm?(refs.league.value==="all"?"全14球団":"地区の全球団"):'全12球団')+'</option>'].concat(
       leagueTeams().map((team) => `<option value="${escapeHtml(team)}">${escapeHtml(team)}</option>`)
     );
     refs.team.innerHTML = options.join("");
@@ -199,10 +231,10 @@
     const league = refs.league.value;
     const team = refs.team.value;
     const query = normalize(refs.search.value);
-    if (league !== "all" && row["リーグ"] !== league) return false;
+    if (league !== "all" && (farm ? !F.divisions[league].includes(row.球団) : row["リーグ"] !== league)) return false;
     if (team !== "all" && row["球団"] !== team) return false;
     if (query) {
-      const haystack = normalize(`${row["先発投手名"] || ""}${row["先発捕手名"] || ""}${row["最多先発捕手名"] || ""}`);
+      const haystack = normalize(`${row["先発投手名"] || ""}${row["先発捕手名"] || ""}${row["最多先発捕手名"] || ""}${farm&&row.partners?[...row.partners].join("、"):""}`);
       if (!haystack.includes(query)) return false;
     }
     return true;
@@ -242,7 +274,7 @@
       if (sort === "pitches-desc") return int(b["投球数"]) - int(a["投球数"]) || compareText(a, b, "試合日", -1);
       if (sort === "strikeouts-desc") return int(b["奪三振"]) - int(a["奪三振"]) || compareText(a, b, "試合日", -1);
       const key = state.view === "pitchers" ? "先発数" : "先発回数";
-      return int(b[key]) - int(a[key]) || number(a["防御率"]) - number(b["防御率"]);
+      return int(b[key]) - int(a[key]) || (farm ? compareText(a,b,"最新登板日") : number(a["防御率"]) - number(b["防御率"]));
     });
   }
 
@@ -331,8 +363,18 @@
     refs.count.textContent = rows.length ? `${rows.length.toLocaleString("ja-JP")}件中 ${start + 1}～${Math.min(start + PAGE_SIZE, rows.length)}件` : "0件";
     refs.table.className = `compact-table starter-data-table starter-${state.view}-table`;
 
+    if(farm) {
+      const dest=new URL(location.href);
+      for(const [k,v] of [["team",refs.team.value],["search",refs.search.value],["view",state.view]]) {
+        if(v && v!=="all") dest.searchParams.set(k,v); else dest.searchParams.delete(k);
+      }
+      if(location.protocol!=="file:") history.replaceState(null,"",dest);
+    }
     if (!pageRows.length) {
       emptyTable();
+    } else if (farm) {
+      refs.table.className += " farm-table";
+      farmTable(pageRows);
     } else if (state.view === "pitchers") {
       pitcherTable(pageRows);
     } else if (state.view === "batteries") {
@@ -365,7 +407,7 @@
     const team = params.get("team");
     const search = params.get("search");
     if (["pitchers", "batteries", "games"].includes(view)) state.view = view;
-    if (["セ", "パ"].includes(league)) refs.league.value = league;
+    if (!farm && ["セ", "パ"].includes(league)) refs.league.value = league;
     populateTeamOptions();
     if (TEAM_ORDER.includes(team)) refs.team.value = team;
     if (search) refs.search.value = search;
@@ -406,9 +448,20 @@
 
   try {
     populateOpponentOptions();
-    state.data = await Data.loadStarterBatteryData();
+    if(farm) {
+      const data=await F.load(season.year,false);
+      if(data.failed) {
+        const section=document.querySelector(".starter-results-card");
+        for(const node of [refs.summary,document.querySelector(".starter-filter-card")]) node.hidden=true;
+        season.showWaiting(section,season.year+"年の2軍先発データは未取得です。");
+        return;
+      }
+      state.data=F.summarize(data.games);
+    } else state.data = await Data.loadStarterBatteryData();
     if (window.PlayerLensSeason.year === 2027 && !state.data.games.length && !state.data.pitchers.length && !state.data.batteries.length) {
-      return window.PlayerLensSeason.showWaiting(document.querySelector("main"));
+      refs.summary.hidden=true;
+      document.querySelector(".starter-filter-card").hidden=true;
+      return season.showWaiting(document.querySelector(".starter-results-card"));
     }
     applyUrlFilters();
     renderSummary();

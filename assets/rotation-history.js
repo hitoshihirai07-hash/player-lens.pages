@@ -97,8 +97,11 @@
     return {text, previous};
   }
 
-  function build({year, records, daily, farm, roster, shortTeam, missingMajor=false, missingFarm=false, forecasts=[], incomplete=[]}) {
-    const {resolve,moves} = identities(year,roster,[...records,...forecasts],shortTeam);
+  function build({year, records, daily, farm, roster, shortTeam, allFarm=false, missingMajor=false, missingFarm=false, forecasts=[], incomplete=[]}) {
+    // Include pitchers used only in relief when resolving first-team names to NPB IDs.
+    const reliefIds = allFarm ? farm.filter(r=>r.役割==="救援" && r.投手ID)
+      .map(r=>({team:shortTeam(r.球団),rosterName:r.投手名,pitcher:r.投手名,player:r.投手ID})) : [];
+    const {resolve,moves} = identities(year,roster,[...records,...forecasts,...reliefIds],shortTeam);
     const games = new Map(), byPlayer = new Map(), gaps = [], results = new Map();
     const stats = {matched:0, missing:0, unresolved:0, relief:0};
     for (const g of records) {
@@ -111,7 +114,7 @@
     }
     function collect(row, second) {
       if ((row.シーズン && +row.シーズン!==year) || (row.年度 && +row.年度!==year) ||
-          (row.試合状態 && !/^(試合)?終了$/.test(row.試合状態))) return;
+          (row.試合状態 && !/^(試合)?終了$/.test(row.試合状態) && !(second && row.試合状態==="コールド"))) return;
       if (second && row.軍!=="2軍") return;
       const level=second?"2軍":"1軍", team=shortTeam(row.球団);
       const id=second ? row.公式試合ID : row.試合ID;
@@ -126,10 +129,11 @@
         return;
       }
       const role=second ? row.役割 : row.登板区分;
-      const player=resolve(team,second ? row.投手名 : row.投手フルネーム,row.投手ID || row.選手ID);
-      const slot=second ? player : +row.登板順;
+      const player=resolve(team,second ? row.投手名 : row.投手フルネーム,(second && row.historyId) || row.投手ID || row.選手ID);
+      const ordered=!second || allFarm;
+      const slot=!ordered ? player : +row.登板順;
       if (!player || (role!=="先発" && role!=="救援") ||
-          (!second && (!Number.isInteger(slot) || slot<1 || (slot===1)!==(role==="先発"))) ||
+          (ordered && (!Number.isInteger(slot) || slot<1 || (slot===1)!==(role==="先発"))) ||
           (role==="先発" && player!==event.player)) {
         entry.bad=true;
         if (!player) stats.unresolved++;
@@ -144,7 +148,7 @@
     for (const {event,rows,bad} of games.values()) {
       const list=[...rows.values()], major=event.level==="1軍";
       const complete=!bad && list.filter(r=>r.role==="先発").length===1 &&
-        (!major || Math.max(...rows.keys())===rows.size) &&
+        ((!major && !allFarm) || Math.max(...rows.keys())===rows.size) &&
         new Set(list.map(r=>r.player)).size===list.length;
       if (major) stats[complete?"matched":"missing"]++;
       if (!complete) {
@@ -167,14 +171,16 @@
     }
     // A starter may move clubs. A missing log matters only during that club's tenure.
     for (const {g,event} of games.values()) {
-      const giants=g.team==="巨人", move=moves.get(event.player);
-      const history=(byPlayer.get(event.player)||[]).filter(e=>giants || e.level==="1軍");
-      const missing=gaps.filter(e=> (giants || e.level==="1軍") &&
+      const both=allFarm || g.team==="巨人";
+      const farmOnly=g.team==="ハヤテ" || g.team==="オイシックス";
+      const move=moves.get(event.player);
+      const history=(byPlayer.get(event.player)||[]).filter(e=>both || e.level==="1軍");
+      const missing=gaps.filter(e=> (both || e.level==="1軍") &&
         e.team===(move && e.serial<move.day ? move.team : g.team));
       const starts=history.filter(e=>e.level===g.level && e.role==="先発");
       const unknown=missing.filter(e=>!e.player && e.level===g.level);
       results.set(g,{
-        last:interval(event,history,missing,false,missingMajor || (giants && missingFarm)),
+        last:interval(event,history,missing,false,(!farmOnly && missingMajor) || (both && missingFarm)),
         start:interval(event,starts,unknown,true,false)
       });
     }
