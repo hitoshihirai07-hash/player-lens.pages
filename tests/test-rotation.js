@@ -105,8 +105,12 @@ const roster = D.parseCsv(read('data/current_player_master.csv'));
 const records = all.concat(second);
 const input = {year:2026,records,daily,farm:farmRows,roster,shortTeam:D.shortTeam};
 const {results,stats} = H.build(input);
-assert.deepEqual(stats,{matched:1642,missing:74,unresolved:0,relief:5644});
+assert.deepEqual(stats,{matched:1716,missing:0,unresolved:0,relief:5867});
 assert.equal(results.size,1840);
+for (const [game,rest] of results) {
+  assert.notEqual(rest.last.text,'履歴不足',game.id+' '+game.pitcher);
+  assert.notEqual(rest.start.text,'履歴不足',game.id+' '+game.pitcher);
+}
 const findStart=(pitcher,m,d)=>all.find(g=>g.pitcher===pitcher && g.month===m && g.day===d);
 const examples=[
   ['田中 将大',9,19,'中6日',9,12,'2軍','先発',9,5],
@@ -124,7 +128,19 @@ const trade=results.get(findStart('尾形 崇斗',5,31));
 assert.equal(trade.last.previous.team,'ソフトバンク');
 assert.equal(trade.last.previous.day,8);
 assert.equal(trade.start.text,'今季初先発');
-const missing=results.get(all.find(g=>g.month===4 && g.day===3 && g.team==='巨人'));
+// The old export stopped midway through April 3 and omitted opening week.
+const april3=findStart('竹丸 和幸',4,3);
+const restored=results.get(april3);
+assert.equal(restored.last.text,'中6日');
+assert.equal(restored.start.text,'中6日');
+assert.equal(restored.last.previous.month,3);
+assert.equal(restored.last.previous.day,27);
+const aprilFarm=results.get(second.find(g=>g.month===4 && g.day===3 && g.pitcher==='山田 龍聖'));
+assert.equal(aprilFarm.last.text,'中8日');
+assert.equal(aprilFarm.last.previous.role,'救援');
+assert.equal(aprilFarm.start.text,'中10日以上');
+const truncated=H.build({...input,daily:daily.filter(r=>r.試合日!=='2026-04-01')});
+const missing=truncated.results.get(april3);
 assert.equal(missing.last.text,'履歴不足');
 assert.notEqual(missing.start.text,'履歴不足');
 assert.equal(results.get(second[0]).last.text,'今季初登板');
